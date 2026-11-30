@@ -81,6 +81,8 @@
     .sb.x.on { color: #fff !important; }
     .sb.x { color: var(--orange); }
     .sc input[type=number] { width: 66px; padding: 6px 8px; }
+    .sc input.exam-in { width: 110px; font-weight: 600; }
+    .sc .exam-full { font-size: 12.5px; color: #888; }
     .late { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--amber); white-space: nowrap; }
     .late input { width: auto; }
     .pill { display: inline-block; min-width: 88px; text-align: center; padding: 3px 10px; border-radius: 8px; font-size: 12px; font-weight: 500; white-space: nowrap; }
@@ -486,8 +488,18 @@
     $('scNote').textContent = note.join(' · ');
   }
 
+  function isExam(a) { return a.type === 'สอบ' || a.type === 'สอบเก็บ'; }
+
   function cellHtml(s, i, c) {
     var a = sc.items[c], d = s.cells[c], btns = '';
+    if (isExam(a)) {
+      // ควิซ/สอบ: พิมพ์คะแนนลงช่องเลย (ทศนิยมได้) เว้นว่าง = ยังไม่ได้สอบ, กรอก 0 = สอบแล้วได้ 0
+      var inp = '<input class="exam-in" type="number" inputmode="decimal" min="0" max="' + a.fullScore + '" step="any" placeholder="กรอกคะแนน" ' +
+        'onchange="setScore(' + i + ',' + c + ',this.value,true)" value="' + (typeof d.raw === 'number' ? d.raw : '') + '">';
+      return '<div class="cell">' + typeTag(a) + '<span class="sc">' + inp + '<span class="exam-full">/ ' + a.fullScore + '</span></span>' +
+        '<span class="pill ' + pillClass(d.status) + '" title="สถานะที่นักเรียนเห็น">' + esc(d.status) + '</span>' +
+        '<span class="save" id="ss' + i + '_' + c + '"></span></div>';
+    }
     presets(a).forEach(function (v) {
       btns += '<button class="sb' + (d.raw === v ? ' on' : '') + '" onclick="setScore(' + i + ',' + c + ',' + v + ')">' + v + '</button>';
     });
@@ -526,7 +538,7 @@
     row.innerHTML = rowHtml(s, i);
   }
 
-  function setScore(i, c, v) {
+  function setScore(i, c, v, typed) {
     var d = sc.students[i].cells[c], a = sc.items[c];
     var val = v;
     if (v === '' || v === null) val = '';
@@ -535,7 +547,8 @@
       if (!isFinite(val) || val < 0 || val > a.fullScore) { toast('คะแนนต้องอยู่ระหว่าง 0 ถึง ' + a.fullScore, 'e'); renderScoreRow(i); return; }
     }
     // กดซ้ำที่ปุ่มเดิม = ล้างคะแนน
-    if (val !== '' && val === d.raw && !d.late) val = '';
+    if (typed) { if (val === d.raw || (val === '' && d.raw === null)) return; }
+    else if (val !== '' && val === d.raw && !d.late) val = '';
     var late = (val === 'x' || val === '' || val === 0) ? false : d.late;
     commit(i, c, val, late);
   }
