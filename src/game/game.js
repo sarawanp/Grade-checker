@@ -7,11 +7,11 @@ let U=store.get('u',{id:'',name:'',room:'',no:'',lv:{}});if(!U.id)U={id:'',name:
 // ---------- server (GradeChecker /api)
 function api(fn,args){return new Promise((ok,bad)=>google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[fn].apply(null,args));}
 let LOGQ=store.get('q',[]),flushing=false;
-function glog(ev){ev.at=new Date().toLocaleString('en-GB',{timeZone:'Asia/Bangkok'}).replace(',','');LOGQ.push(ev);store.set('q',LOGQ);flushLog();}
+function glog(ev){if(U.demo)return;ev.at=new Date().toLocaleString('en-GB',{timeZone:'Asia/Bangkok'}).replace(',','');LOGQ.push(ev);store.set('q',LOGQ);flushLog();}
 function flushLog(){if(flushing||!LOGQ.length||!U.id)return;flushing=true;const batch=LOGQ.slice(0,20);
  api('gameLog',[{classRoom:U.room,studentNo:U.no,studentId:U.id},batch]).then(r=>{flushing=false;if(r&&r.success){LOGQ=LOGQ.slice(batch.length);store.set('q',LOGQ);setSync(true);if(LOGQ.length)flushLog();}else setSync(false);})
   .catch(()=>{flushing=false;setSync(false);setTimeout(flushLog,15000);});}
-function setSync(ok){const b=$('sync');if(b){b.textContent=ok?'☁ บันทึกแล้ว':'☁ รอส่ง '+LOGQ.length;b.className='badge'+(ok?'':' warn');}}
+function setSync(ok){const b=$('sync');if(b){if(U.demo){b.textContent='👩‍🏫 โหมดครู · ไม่บันทึก';b.className='badge demo';return;}b.textContent=ok?'☁ บันทึกแล้ว':'☁ รอส่ง '+LOGQ.length;b.className='badge'+(ok?'':' warn');}}
 setInterval(flushLog,30000);addEventListener('online',flushLog);
 
 const LV=n=>U.lv[n]||(U.lv[n]={att:0,best:0,code:''});
@@ -202,10 +202,11 @@ function renderQ(){const cp=CP[M.cp];
  openPop(`<div class="qhead"><span>จุดที่ ${M.cp+1}/2</span>${cp.title}</div>
  <div class="qbody"><div class="given">${cp.q}</div><p class="ask">${cp.ask}</p>
  <div class="row ans"><input type="number" step="any" id="ia" inputmode="decimal" placeholder="คำตอบ"> <b>${cp.unit}</b> <button class="btn" id="bgo">ลุย! ▶</button></div>
- <div class="row small2"><span class="hint" id="bh">💡 คำใบ้ (−2 🪙)</span><span class="hint" id="bf">📐 สูตร</span></div><div id="ht"></div><div id="ftx"></div></div><div class="msg" id="qmsg"></div>`,'q');
+ <div class="row small2"><span class="hint" id="bh">💡 คำใบ้ (−2 🪙)</span><span class="hint" id="bf">📐 สูตร</span>${U.demo?'<span class="hint" id="bsol" style="color:#d6452d">👁 เฉลย (ครู)</span>':''}</div><div id="ht"></div><div id="ftx"></div></div><div class="msg" id="qmsg"></div>`,'q');
  if(M.hint[M.cp])$('ht').innerHTML=`<div class="hinttxt">${cp.hint}</div>`;
  $('bh').onclick=()=>{if(!M.hint[M.cp]){M.hint[M.cp]=1;M.coins=Math.max(0,M.coins-2);hud();}$('ht').innerHTML=`<div class="hinttxt">${cp.hint}</div>`;};
  $('bf').onclick=()=>{$('ftx').innerHTML=$('ftx').innerHTML?'':`<div class="formula">${FORM[L]}</div>`;};
+ if($('bsol'))$('bsol').onclick=()=>{$('ia').value=cp.ans;$('ht').innerHTML=`<div class="hinttxt">${cp.sol.join('<br>')}<br><b>ตอบ ${fx(cp.ans,3)} ${cp.unit}</b></div>`;};
  $('ia').onkeydown=e=>{if(e.key==='Enter')$('bgo').click();};
  $('bgo').onclick=()=>{if(M.mode!=='ask')return;const v=parseFloat($('ia').value);const m=$('qmsg');
   if(isNaN(v)||v<=0||v>20000){m.className='msg r';m.textContent='กรอกตัวเลขที่คำนวณได้ก่อน';$('ia').classList.add('shake');setTimeout(()=>$('ia').classList.remove('shake'),400);return;}
@@ -232,14 +233,18 @@ function showMap(){M.tok=(M.tok||0)+1;M.mode='map';ACT=null;closePop();
  L=null;hud();}
 function shortName(f){return String(f||'').replace(/^(นางสาว|นาย|นาง|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.)\s*/,'').split(/\s+/)[0]||f;}
 function mergeProg(p){Object.keys(p||{}).forEach(k=>{const s=LV(+k),q=p[k];s.att=Math.max(s.att,q.att||0);if((q.best||0)>=s.best){s.best=q.best||0;s.code=q.code||s.code;}});saveU();}
-function refreshProgress(){if(!U.id)return;api('gameIdentify',[U.room,U.no,U.id]).then(r=>{if(r&&r.success){mergeProg(r.progress);if(M.mode==='map')showMap();setSync(!LOGQ.length);}}).catch(()=>setSync(false));}
+function refreshProgress(){if(!U.id||U.demo){setSync(true);return;}api('gameIdentify',[U.room,U.no,U.id]).then(r=>{if(r&&r.success){mergeProg(r.progress);if(M.mode==='map')showMap();setSync(!LOGQ.length);}}).catch(()=>setSync(false));}
 let ROOMS=['ม.4.1','ม.4.2','ม.4.3','ม.4.4','ม.4.5','ม.4.6'];
 function intro(){
  ov.innerHTML=`<div class="overlay"><div class="card"><div class="maptitle" style="color:#ff5a7a;text-shadow:none">ภารกิจนักฟิสิกส์</div>
  <p>ไรเดอร์ร้าน "ส่งด่วน 24 ชม." ต้องส่งพัสดุผ่าน 4 ด่าน แต่ละด่านมีจุดที่ต้องคำนวณ เกมจะจำลองการเคลื่อนที่ตามตัวเลขที่ตอบ คำนวณผิดก็พลาดจริง!</p>
  <p class="small">กรอกให้ตรงกับรายชื่อในเว็บเช็คคะแนน ผลการเล่นจะถูกบันทึกส่งครู</p>
  <div class="grid3"><div><label>ห้อง</label><select id="iroom">${ROOMS.map(r=>`<option ${U.room===r?'selected':''}>${r}</option>`).join('')}</select></div><div><label>เลขที่</label><input id="ino" type="number" inputmode="numeric" min="1" max="60" value="${U.no}"></div><div><label>เลขประจำตัว</label><input id="iid" inputmode="numeric" maxlength="10" value="${U.id}"></div></div>
- <div class="msg r" id="ierr"></div><div id="iok"></div><div class="row"><button class="btn" id="istart">ตรวจรายชื่อ ▶</button></div></div></div>`;
+ <div class="msg r" id="ierr"></div><div id="iok"></div><div class="row"><button class="btn" id="istart">ตรวจรายชื่อ ▶</button></div>
+ <div class="small" style="text-align:right"><a href="#" id="idemo">👩‍🏫 โหมดครู (ทดลองเล่น / สาธิต ไม่บันทึกผล)</a></div><div id="idemobox"></div></div></div>`;
+ $('idemo').onclick=e=>{e.preventDefault();$('idemobox').innerHTML=`<div class="life"><label>รหัสผ่านครู (เดียวกับหน้าครู GradeChecker)</label><div class="row"><input type="password" id="ipw" style="flex:1"><button class="btn" id="ipwgo">เข้าโหมดครู</button></div><div class="msg r" id="ipwerr"></div></div>`;
+  const go=()=>{const b=$('ipwgo');b.disabled=true;api('teacherLogin',[$('ipw').value]).then(r=>{b.disabled=false;if(r&&r.success){api('teacherLogout',[r.token]).catch(()=>{});U={id:'DEMO',name:'ครู (สาธิต)',room:$('iroom').value||'ม.4.1',no:'1',lv:{},demo:true};saveU();setSync(true);ov.innerHTML='';showMap();}else $('ipwerr').textContent=(r&&r.message)||'รหัสผ่านไม่ถูกต้อง';}).catch(()=>{b.disabled=false;$('ipwerr').textContent='เชื่อมต่อระบบไม่ได้';});};
+  $('ipwgo').onclick=go;$('ipw').onkeydown=e=>{if(e.key==='Enter')go();};$('ipw').focus();};
  api('getPublicConfig',[]).then(r=>{if(r&&r.rooms&&r.rooms.length){ROOMS=r.rooms;const sel=$('iroom');if(sel){const v=sel.value;sel.innerHTML=ROOMS.map(x=>`<option ${x===(U.room||v)?'selected':''}>${x}</option>`).join('');}}}).catch(()=>{});
  $('istart').onclick=()=>{const room=$('iroom').value,no=$('ino').value.trim(),id=$('iid').value.replace(/\s+/g,'');const e=$('ierr');
   if(!no||!id){e.textContent='กรอกเลขที่และเลขประจำตัวให้ครบ';return;}
