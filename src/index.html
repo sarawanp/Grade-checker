@@ -519,7 +519,7 @@
             '<td class="muted">' + esc(it.dueDate || '-') + '</td>' +
             '<td class="muted">' + it.fullScore + '</td>' +
             '<td class="got">' + (it.score === null ? '-' : isExam(it)
-              ? '<button class="peek" data-i="' + myItems.indexOf(it) + '">🎁 กดดูคะแนน</button>'
+              ? '<button class="peek" data-i="' + myItems.indexOf(it) + '">กดดูคะแนน</button>'
               : esc(it.score)) + '</td>' +
             '<td>' + badge(it) + '</td></tr>';
         });
