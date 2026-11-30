@@ -78,7 +78,8 @@
     td { padding: 11px 12px; font-size: 13.5px; text-align: center; border-bottom: 1px solid var(--line); }
     tr.chap td { background: var(--soft); color: var(--primary); font-weight: 700; text-align: left; border-bottom: 2px solid #D0C7FF; padding: 13px 12px; }
     tr.sec td { background: #FAFAF9; color: #5A4DB1; font-weight: 600; font-size: 13px; text-align: left; padding-left: 28px; border-left: 3px solid #D0C7FF; }
-    td.name { font-weight: 500; padding-left: 44px; }
+    td.name { font-weight: 500; padding-left: 28px; }
+    td.name .secl { color: #5A4DB1; font-weight: 600; }
     td.got { font-weight: 600; color: var(--primary); }
     .pill { display: inline-block; min-width: 92px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 500; white-space: nowrap; }
     .green { background: #D1FAE5; color: #059669; } .red { background: #FEE2E2; color: #B91C1C; }
@@ -363,6 +364,7 @@
 
   function badge(it) {
     var s = it.status, cls = 'gray';
+    if (it.score === null && (s === 'ยังไม่มีคะแนน' || s === 'ยังไม่ได้สอบ')) return '';
     if (s === 'แก้ไข') cls = 'orange';
     else if (s === 'ส่งแล้ว' || s === 'สอบแล้ว') cls = 'green';
     else if (s === 'ยังไม่ได้ส่ง') cls = 'red';
@@ -402,9 +404,8 @@
     groups.forEach(function (g) {
       html += '<tr class="chap"><td colspan="5">' + esc(g.chapter) + '</td></tr>';
       g.secs.forEach(function (s) {
-        if (s.name) html += '<tr class="sec"><td colspan="5">' + esc(s.name) + '</td></tr>';
         s.items.forEach(function (it) {
-          html += '<tr><td class="name">' + esc(it.name) + '</td>' +
+          html += '<tr><td class="name">' + (s.name ? '<span class="secl">' + esc(s.name) + ' :</span> ' : '') + esc(it.name) + '</td>' +
             '<td class="muted">' + esc(it.dueDate || '-') + '</td>' +
             '<td class="muted">' + it.fullScore + '</td>' +
             '<td class="got">' + (it.score === null ? '-' : esc(it.score)) + '</td>' +
