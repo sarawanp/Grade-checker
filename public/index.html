@@ -92,10 +92,60 @@
     .toast.e { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
     .toast.s { background: #D1FAE5; color: #065F46; border: 1px solid #A7F3D0; }
     @media (max-width: 768px) { #dash { padding: 12px; } .profile { width: 100%; } .big { font-size: 34px; } }
+/* ===== ปุ่ม "กดดูคะแนน" ===== */
+.peek{border:none;cursor:pointer;font-size:13px;font-weight:600;color:#fff;padding:7px 14px;border-radius:99px;
+  background:linear-gradient(135deg,#6C63FF,#A78BFA);box-shadow:0 4px 12px rgba(108,99,255,.3);
+  display:inline-flex;align-items:center;gap:6px;animation:wiggle 2.6s ease-in-out infinite}
+.peek:hover{filter:brightness(1.08)}.peek:focus-visible{outline:3px solid #C4B5FD;outline-offset:2px}
+.peek.seen{animation:none;background:#EDE9FE;color:var(--primary);box-shadow:none}
+@keyframes wiggle{0%,86%,100%{transform:rotate(0)}89%{transform:rotate(-6deg)}92%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}
+
+/* ===== ป๊อปอัป ===== */
+.ov{position:fixed;inset:0;background:rgba(40,30,90,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;opacity:0;pointer-events:none;transition:opacity .25s}
+.ov.show{opacity:1;pointer-events:auto}
+.pop{position:relative;width:100%;max-width:360px;background:#fff;border-radius:28px;padding:30px 24px 22px;text-align:center;
+  box-shadow:0 20px 60px rgba(60,40,160,.3);transform:scale(.7) translateY(30px);transition:transform .45s cubic-bezier(.2,1.6,.4,1);overflow:hidden}
+.ov.show .pop{transform:scale(1) translateY(0)}
+.pop .x{position:absolute;top:12px;right:12px;width:36px;height:36px;border:none;border-radius:50%;background:var(--bg);color:var(--muted);font-size:18px;cursor:pointer}
+.pop .halo{width:120px;height:120px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative}
+.pop .halo svg{width:84px;height:84px;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
+.pop .qname{font-size:13px;color:var(--muted);margin:0}
+.pop .sc{font-size:56px;font-weight:700;line-height:1.1;margin:4px 0 2px}
+.pop .sc small{font-size:22px;color:var(--muted);font-weight:500}
+.stars{display:flex;justify-content:center;gap:4px;margin:2px 0 10px}
+.stars i{width:22px;height:22px;display:block;opacity:.18;transform:scale(.6);transition:all .35s}
+.stars i.on{opacity:1;transform:scale(1)}
+.pop h2{font-size:21px;margin:6px 0 6px}
+.pop p.msg{margin:0 0 18px;font-size:15px;line-height:1.6;color:#555}
+.pop .ok{width:100%;border:none;color:#fff;font-size:16px;font-weight:600;padding:13px;border-radius:16px;cursor:pointer}
+/* tiers */
+.t-full .halo{background:radial-gradient(circle,#FFF4C2 0%,#FFE680 60%,#FFD54A 100%)}.t-full .sc{color:#E0A100}.t-full .ok{background:linear-gradient(135deg,#F5B700,#FF8A3D)}
+.t-near .halo{background:radial-gradient(circle,#F3EEFF 0%,#DDD3FF 70%,#C7B8FF 100%)}.t-near .sc{color:var(--primary)}.t-near .ok{background:linear-gradient(135deg,#6C63FF,#A78BFA)}
+.t-half .halo{background:radial-gradient(circle,#E8FBF4 0%,#C6F2E1 70%,#9DE6CB 100%)}.t-half .sc{color:#0E9F6E}.t-half .ok{background:linear-gradient(135deg,#10B981,#34D399)}
+.t-low .halo{background:radial-gradient(circle,#FFF0F3 0%,#FFD6DF 70%,#FFB8C8 100%)}.t-low .sc{color:#E8557A}.t-low .ok{background:linear-gradient(135deg,#F472B6,#FB7185)}
+/* confetti */
+.cf{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:.9;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(520px) rotate(540deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.peek,.pop .halo svg{animation:none}.cf{display:none}.pop{transition:none}}
   </style>
 </head>
 <body>
 <div id="toast" class="toast"></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="pop" id="pop">
+    <button class="x" id="px" aria-label="ปิด">✕</button>
+    <div class="halo" id="pIcon"></div>
+    <p class="qname" id="pName"></p>
+    <div class="sc"><span id="pScore">0</span> <small>/ <span id="pFull"></span></small></div>
+    <div class="stars" id="pStars"></div>
+    <h2 id="pTitle"></h2>
+    <p class="msg" id="pMsg"></p>
+    <button class="ok" id="pOk"></button>
+  </div>
+</div>
+
+
 
 <!-- ============ AUTH ============ -->
 <div id="authPage">
@@ -372,7 +422,68 @@
     return '<span class="pill ' + cls + '">' + esc(s) + '</span>';
   }
 
+  // ไอคอนวาดเอง (SVG) ไม่พึ่งอีโมจิ
+  var ICON = {
+    full: '<svg viewBox="0 0 64 64"><path d="M18 10h28v10a14 14 0 0 1-28 0z" fill="#FFC531" stroke="#C98A00" stroke-width="2"/><path d="M18 14H9a9 9 0 0 0 11 11M46 14h9a9 9 0 0 1-11 11" fill="none" stroke="#C98A00" stroke-width="3" stroke-linecap="round"/><rect x="28" y="33" width="8" height="10" fill="#E0A100"/><rect x="20" y="43" width="24" height="8" rx="3" fill="#8B5CF6"/><path d="M32 13l2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.8-3.7 5.3-.8z" fill="#fff"/></svg>',
+    near: '<svg viewBox="0 0 64 64"><path d="M32 6l7.6 15.4 17 2.5-12.3 12 2.9 16.9L32 44.8l-15.2 8 2.9-16.9-12.3-12 17-2.5z" fill="#8B7BFF" stroke="#5B4FE0" stroke-width="2" stroke-linejoin="round"/><circle cx="26" cy="30" r="2.6" fill="#fff"/><circle cx="38" cy="30" r="2.6" fill="#fff"/><path d="M26 36q6 5 12 0" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="21" cy="35" r="2.4" fill="#FFB3C7"/><circle cx="43" cy="35" r="2.4" fill="#FFB3C7"/></svg>',
+    half: '<svg viewBox="0 0 64 64"><path d="M14 34c0-10 8-16 16-16h4c6 0 10 4 10 9v3h6a6 6 0 0 1 0 12H36c-2 6-8 10-14 10-5 0-8-4-8-8z" fill="#34D399" stroke="#0E9F6E" stroke-width="2" stroke-linejoin="round"/><path d="M28 26v10" stroke="#0E9F6E" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="42" r="2.2" fill="#fff"/><circle cx="31" cy="42" r="2.2" fill="#fff"/><path d="M48 12l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#FFC531"/></svg>',
+    low: '<svg viewBox="0 0 64 64"><path d="M32 56V30" stroke="#0E9F6E" stroke-width="3" stroke-linecap="round"/><path d="M32 36c-10 0-16-6-16-16 10 0 16 6 16 16zM32 30c0-10 6-16 16-16 0 10-6 16-16 16z" fill="#5EE0A8" stroke="#0E9F6E" stroke-width="2" stroke-linejoin="round"/><path d="M18 56h28" stroke="#C97A4A" stroke-width="4" stroke-linecap="round"/><path d="M50 40c2-3 6-3 7 0 1 4-7 8-7 8s-8-4-7-8c1-3 5-3 7 0z" fill="#FB7185"/></svg>'
+  };
+  var STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 6.2 6.8 1-4.9 4.8 1.2 6.8L12 17.6 5.9 20.8l1.2-6.8L2.2 9.2 9 8.2z" fill="#FFC531"/></svg>';
+
+  // เกณฑ์: เต็ม / ≥80% / ≥40% / ต่ำกว่านั้น
+  var tierOf = (s, f) => { var p = f > 0 ? s / f : 0; return p >= 1 ? 'full' : p >= 0.8 ? 'near' : p >= 0.4 ? 'half' : 'low'; };
+  var TEXT = {
+    full: { t: 'เต็ม! สุดยอดไปเลย 🎉', m: 'ยินดีด้วยนะ! ได้คะแนนเต็ม แสดงว่าเข้าใจเรื่องนี้จริง ๆ ครูภูมิใจมาก ๆ เลย', ok: 'เย้! ขอบคุณครับ/ค่ะ', stars: 3 },
+    near: { t: 'เก่งมากแล้ว!', m: 'เกือบเต็มแล้วนะ เก่งมาก ๆ ลองชื่นชมตัวเองหน่อยนะ ว่าวันนี้ทำได้ดีแค่ไหน 💜', ok: 'ชื่นชมตัวเองแล้ว!', stars: 2 },
+    half: { t: 'มาได้ครึ่งทางแล้ว', m: 'ทำได้ดีระดับหนึ่งเลยนะ ทบทวนข้อที่พลาดอีกนิด ครั้งหน้าต้องดีขึ้นแน่นอน ครูเป็นกำลังใจให้', ok: 'สู้ต่อ!', stars: 1 },
+    low: { t: 'ไม่เป็นไรนะ', m: 'ครั้งนี้ยังไม่ใช่ครั้งของเรา ลองเอาใหม่ สู้ ๆ ทำได้แน่นอน! ถ้าไม่เข้าใจตรงไหน มาถามครูได้เลย', ok: 'สู้ ๆ!', stars: 0 }
+  };
+
+  var lastBtn = null;
+  function confetti() {
+    const cols = ['#FFC531', '#6C63FF', '#A78BFA', '#34D399', '#FB7185', '#38BDF8'];
+    for (let k = 0; k < 40; k++) {
+      const c = document.createElement('i'); c.className = 'cf';
+      c.style.left = Math.random() * 100 + '%'; c.style.background = cols[k % cols.length];
+      c.style.animationDuration = (1.4 + Math.random() * 1.4) + 's'; c.style.animationDelay = (Math.random() * .4) + 's';
+      $('pop').appendChild(c); setTimeout(() => c.remove(), 3400);
+    }
+  }
+  function openScore(it, btn) {
+    lastBtn = btn;
+    var full = Number(it.fullScore), tier = tierOf(Number(it.score), full), T = TEXT[tier];
+    $('pop').className = 'pop t-' + tier;
+    $('pIcon').innerHTML = ICON[tier];
+    $('pName').textContent = it.name;
+    $('pFull').textContent = full;
+    $('pTitle').textContent = T.t; $('pMsg').textContent = T.m; $('pOk').textContent = T.ok;
+    $('pStars').innerHTML = [0, 1, 2].map(() => '<i>' + STAR + '</i>').join('');
+    $('ov').classList.add('show');
+    // นับคะแนนขึ้น
+    const end = Number(it.score), t0 = performance.now(), dur = 900;
+    const step = now => { const p = Math.min(1, (now - t0) / dur), v = end * (1 - Math.pow(1 - p, 3));
+      $('pScore').textContent = (Math.round(v * 10) / 10).toString(); if (p < 1) requestAnimationFrame(step);
+      else { $('pStars').querySelectorAll('i').forEach((s, k) => { if (k < T.stars) setTimeout(() => s.classList.add('on'), k * 180); });
+        if (tier === 'full') confetti(); } };
+    requestAnimationFrame(step);
+    $('pOk').focus();
+  }
+  function closePop() { $('ov').classList.remove('show'); if (lastBtn) { lastBtn.classList.add('seen'); lastBtn.innerHTML = '👀 ดูอีกครั้ง'; lastBtn.focus(); } }
+
+
+  var myItems = [];
+  function isExam(it) { return it.type === 'สอบ' || it.type === 'สอบเก็บ'; }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.peek');
+    if (b) openScore(myItems[+b.dataset.i], b);
+  });
+  $('pOk').addEventListener('click', closePop); $('px').addEventListener('click', closePop);
+  $('ov').addEventListener('click', function (e) { if (e.target === $('ov')) closePop(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('ov').classList.contains('show')) closePop(); });
+
   function showDash(res) {
+    myItems = res.items || [];
     $('authPage').classList.add('hidden'); $('dash').classList.remove('hidden');
     var st = res.student;
     var months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -408,7 +519,9 @@
           html += '<tr><td class="name">' + (s.name ? '<span class="secl">' + esc(s.name) + ' :</span> ' : '') + esc(it.name) + '</td>' +
             '<td class="muted">' + esc(it.dueDate || '-') + '</td>' +
             '<td class="muted">' + it.fullScore + '</td>' +
-            '<td class="got">' + (it.score === null ? '-' : esc(it.score)) + '</td>' +
+            '<td class="got">' + (it.score === null ? '-' : isExam(it)
+              ? '<button class="peek" data-i="' + myItems.indexOf(it) + '">กดดูคะแนน</button>'
+              : esc(it.score)) + '</td>' +
             '<td>' + badge(it) + '</td></tr>';
         });
       });
