@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GradeChecker - แดชบอร์ดเกมภารกิจนักฟิสิกส์</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#6C63FF;--primary-d:#5A4DB1;--bg:#F5F5F7;--card:#fff;--text:#333;--muted:#8A8A99;--line:#F0EFF5;--soft:#F8F7FF;
+ --green:#059669;--green-bg:#D1FAE5;--red:#B91C1C;--red-bg:#FEE2E2;--amber:#92400E;--amber-bg:#FEF3C7;--gray-bg:#E5E7EB;
+ --l1:#ff7a59;--l2:#c77dff;--l3:#2bb673;--l4:#4f8bff}
+*{box-sizing:border-box;font-family:'Prompt',sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+.hidden{display:none!important}
+.card{background:var(--card);border-radius:18px;box-shadow:0 4px 24px rgba(108,99,255,.08),0 1px 4px rgba(0,0,0,.04)}
+button{cursor:pointer;font-size:14px}
+input,select{background:var(--bg);border:1.5px solid transparent;border-radius:12px;padding:9px 12px;font-size:14px;color:var(--text);outline:none}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(108,99,255,.2)}
+.btn{border:none;color:#fff;font-weight:600;padding:10px 16px;border-radius:12px;background:linear-gradient(135deg,#6C63FF,#A78BFA)}
+.btn-soft{border:none;background:var(--soft);color:var(--primary-d);font-weight:500;padding:8px 14px;border-radius:10px;text-decoration:none;display:inline-block}
+.btn-soft:hover{background:#ECE9FF}
+.btn-ghost{background:var(--bg);color:#666;border:none;padding:8px 14px;border-radius:10px}
+.muted{color:var(--muted);font-size:13px}
+#loginPage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#F5F5F7,#EDE9FE)}
+.login-box{width:100%;max-width:380px;padding:30px 26px}
+.login-box h1{font-size:19px;margin:0 0 4px;color:var(--primary);text-align:center}
+.login-box input{width:100%;margin:8px 0}
+.err{color:#EF4444;font-size:13px;min-height:18px}
+#app{padding:16px}
+.wrap{max-width:1200px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 18px;margin-bottom:14px}
+.top .t{font-weight:700;color:var(--primary);font-size:18px}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{padding:14px 16px}.kpi .l{font-size:13px;color:var(--muted)}.kpi .v{font-size:26px;font-weight:600;color:#2b2b3a}.kpi .s{font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{padding:16px 18px;margin-bottom:14px}
+.panel h2{font-size:16px;margin:0 0 10px;color:#2b2b3a;font-weight:600}
+.lvrow{display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.bar{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend b{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:500;color:var(--muted);font-size:12.5px;position:sticky;top:0;background:#fff}
+td.c,th.c{text-align:center}
+tr.st:hover{background:var(--soft);cursor:pointer}
+.pill{display:inline-block;border-radius:10px;padding:2px 8px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.p3{background:#FEF3C7;color:#92400E}.p2{background:#FDF2D9;color:#92400E}.p1{background:#FFF7E8;color:#92400E}
+.pp{background:#E0E7FF;color:#3730A3}.p0{background:var(--gray-bg);color:#6B7280}.pf{background:var(--red-bg);color:var(--red)}
+.mini{font-size:11.5px;color:var(--muted)}
+.cpcard{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.cpcard .h{font-weight:600;font-size:14px;margin-bottom:4px}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:3px 0 6px}.meter i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#059669)}
+.errs{font-size:12.5px;color:#555;line-height:1.6}
+.tag{display:inline-block;border-radius:8px;padding:0 6px;font-size:12px;background:var(--amber-bg);color:var(--amber);margin-right:4px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.15);z-index:20;overflow:auto;padding:18px 20px;transform:translateX(105%);transition:transform .25s}
+#drawer.show{transform:none}
+#drawer h3{margin:0 0 2px;color:var(--primary)}
+.lvh{font-weight:600;color:#fff;border-radius:10px;padding:5px 10px;margin:14px 0 6px;font-size:14px}
+.ans{font-weight:600;color:#1f5fbf}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
+.scroll{max-height:620px;overflow:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.3s;z-index:30}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="loginPage">
+ <form class="card login-box" onsubmit="return doLogin(event)">
+  <h1>🎮 แดชบอร์ดเกมภารกิจนักฟิสิกส์</h1>
+  <p class="muted" style="text-align:center">ใช้รหัสผ่านเดียวกับหน้าครู GradeChecker</p>
+  <input type="password" id="tPw" placeholder="รหัสผ่านครู" autocomplete="current-password">
+  <div class="err" id="lErr"></div>
+  <button class="btn" id="lBtn" style="width:100%">เข้าสู่ระบบ</button>
+ </form>
+</div>
+
+<div id="app" class="hidden"><div class="wrap">
+ <div class="card top">
+  <div><div class="t">🎮 แดชบอร์ดเกมภารกิจนักฟิสิกส์</div><div class="muted" id="sub">ความคืบหน้าของนักเรียนจากเกม 4 ด่าน</div></div>
+  <div class="ctrl">
+   <select id="room" onchange="render()"></select>
+   <button class="btn-soft" onclick="loadData()">↻ รีเฟรช</button>
+   <label class="muted"><input type="checkbox" id="auto" onchange="autoRefresh()" style="width:auto;vertical-align:middle"> อัปเดตทุก 1 นาที</label>
+   <button class="btn-soft" onclick="exportCsv()">⬇ CSV</button>
+   <a class="btn-soft" href="/teacher">← หน้าครู</a>
+   <button class="btn-ghost" onclick="doLogout()">ออกจากระบบ</button>
+  </div>
+ </div>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid2">
+  <div class="card panel"><h2>ความคืบหน้ารายด่าน</h2><div id="lvbars"></div>
+   <div class="legend"><span><b style="background:#f59e0b"></b>ผ่าน 3 ดาว</span><span><b style="background:#fbbf24"></b>2 ดาว</span><span><b style="background:#fde68a"></b>1 ดาว</span><span><b style="background:#a5b4fc"></b>กำลังเล่น</span><span><b style="background:var(--line)"></b>ยังไม่เริ่ม</span></div></div>
+  <div class="card panel"><h2>ความคืบหน้ารายห้อง (จำนวนด่านที่ผ่าน เฉลี่ยต่อคน)</h2><div id="roombars"></div></div>
+ </div>
+ <div class="card panel"><h2>วิเคราะห์จุดคำนวณ <span class="muted">· นักเรียนพลาดตรงไหน</span></h2><div class="cpgrid" id="cps"></div></div>
+ <div class="card panel"><h2>รายชื่อนักเรียน <span class="muted" id="stuSub"></span></h2>
+  <div class="ctrl" style="margin-bottom:8px"><input id="q" placeholder="ค้นหาชื่อ / เลขที่" oninput="renderTable()"><select id="sort" onchange="renderTable()"><option value="no">เรียงตามเลขที่</option><option value="prog">ผ่านน้อยก่อน</option><option value="fail">พลาดมากก่อน</option><option value="last">เล่นล่าสุดก่อน</option></select></div>
+  <div class="scroll"><table id="tbl"></table></div>
+  <div class="muted" style="margin-top:6px">กดที่ชื่อเพื่อดูคำตอบทุกครั้งพร้อมเฉลยของนักเรียนคนนั้น</div></div>
+</div></div>
+<div id="drawer"></div>
+<div class="toast" id="toast"></div>
+<script>
+/*GEN*/
+</script>
+<script>
+var $=function(id){return document.getElementById(id)};
+var tok=null,D=null,timer=null;
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function toast(m){var t=$('toast');t.textContent=m;t.className='toast show';clearTimeout(toast._t);toast._t=setTimeout(function(){t.className='toast'},2600)}
+function store(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function rpc(name,args){return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);r[name].apply(r,args)}).then(function(x){if(x&&x.expired){expire(x.message);throw new Error('expired')}return x})}
+function expire(m){tok=null;store('gc_t',null);$('app').classList.add('hidden');$('loginPage').classList.remove('hidden');$('lErr').textContent=m||''}
+function doLogin(e){e.preventDefault();var b=$('lBtn');b.disabled=true;b.textContent='กำลังตรวจสอบ...';
+ rpc('teacherLogin',[$('tPw').value]).then(function(r){b.disabled=false;b.textContent='เข้าสู่ระบบ';if(r&&r.success){tok=r.token;store('gc_t',tok);$('tPw').value='';loadData()}else $('lErr').textContent=(r&&r.message)||'ผิดพลาด'})
+ .catch(function(){b.disabled=false;b.textContent='เข้าสู่ระบบ';$('lErr').textContent='เชื่อมต่อไม่สำเร็จ'});return false}
+function doLogout(){rpc('teacherLogout',[tok]).catch(function(){});expire('')}
+function autoRefresh(){clearInterval(timer);if($('auto').checked)timer=setInterval(loadData,60000)}
+var LVC=['','#ff7a59','#c77dff','#2bb673','#4f8bff'];
+function loadData(){rpc('teacherGameData',[tok]).then(function(r){if(!r||!r.success){toast((r&&r.message)||'โหลดไม่สำเร็จ');return}
+ $('loginPage').classList.add('hidden');$('app').classList.remove('hidden');process(r);render();$('sub').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH')+' · บันทึก '+r.rows.length+' รายการ'}).catch(function(e){if(e.message!=='expired')toast('โหลดไม่สำเร็จ')})}
+/* ---------- process ---------- */
+function process(r){
+ var H=r.headers,ix={};H.forEach(function(h,i){ix[h]=i});
+ var stu={};r.roster.forEach(function(x){stu[x[2]]={room:x[0],no:+x[1]||x[1],id:x[2],name:x[3],lv:{},last:'',lastT:0,n:0,fail:0,hint:0}});
+ var cps={};
+ r.rows.forEach(function(row){var id=String(row[ix.studentId]);var s=stu[id];if(!s)return;
+  var lv=+row[ix.level],cp=+row[ix.cp],att=+row[ix.attempt]||0,ev=row[ix.event],t=String(row[ix.timestamp]);
+  var L=s.lv[lv]||(s.lv[lv]={best:0,code:'',att:0,cpOk:{},n:0,fail:0,hint:0,ans:[],started:true});
+  var tt=parseT(t);if(tt>s.lastT){s.lastT=tt;s.last=t}
+  if(att>L.att){L.att=att}
+  if(ev==='answer'){var ok=String(row[ix.ok])==='1',a=+row[ix.answer],c=+row[ix.correct],h=String(row[ix.hint])==='1';
+   L.n++;s.n++;if(!ok){L.fail++;s.fail++}if(h){L.hint++;s.hint++}
+   L.ans.push({t:t,cp:cp,att:att,a:a,c:c,ok:ok,h:h});if(ok)L.cpOk[att+':'+cp]=1;
+   var k=lv+':'+cp,C=cps[k]||(cps[k]={n:0,ok:0,first:{},firstOk:0,firstN:0,hint:0,low:0,high:0,pat:{},rooms:{}});
+   C.n++;if(ok)C.ok++;if(h)C.hint++;C.rooms[s.room]=1;
+   var fk=id+':'+att;if(!C.first[fk]){C.first[fk]=1;C.firstN++;if(ok)C.firstOk++}
+   if(!ok&&c){var q=a/c;if(q<1)C.low++;else C.high++;var p=pattern(q);C.pat[p]=(C.pat[p]||0)+1}}
+  if(ev==='finish'){var st=+row[ix.stars]||0;L.done=true;if(st>=L.best){L.best=st;L.code=row[ix.code]}}
+  if(ev==='over'){L.over=(L.over||0)+1}
+ });
+ Object.keys(stu).forEach(function(id){var s=stu[id];s.passed=0;s.stars=0;[1,2,3,4].forEach(function(n){var L=s.lv[n];if(L&&L.best){s.passed++;s.stars+=L.best}
+  if(L&&!L.best){var cur=0;[0,1].forEach(function(c){if(L.cpOk[L.att+':'+c])cur=c+1});L.cur=cur}})});
+ D={stu:stu,cps:cps,rows:r.rows,ix:ix,rooms:uniq(r.roster.map(function(x){return x[0]}))};
+ var sel=$('room'),v=sel.value||load('gd_room')||'';sel.innerHTML='<option value="">ทุกห้อง</option>'+D.rooms.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('');
+}
+function parseT(t){var m=String(t).match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)(?::(\d+))?/);if(!m)return 0;var y=+m[3];if(y>2400)y-=543;return new Date(y,+m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0)).getTime()}
+function uniq(a){var o={},r=[];a.forEach(function(x){if(!o[x]){o[x]=1;r.push(x)}});return r.sort(function(a,b){return a.localeCompare(b,'th',{numeric:true})})}
+function pattern(q){if(q>1.85&&q<2.2)return '≈2 เท่า';if(q>0.45&&q<0.56)return '≈ครึ่งหนึ่ง';if(q>3.6&&q<4.4)return '≈4 เท่า';if(q>0.22&&q<0.28)return '≈¼';if(q>8&&q<12.5)return '≈10 เท่า';if(q>0.08&&q<0.125)return '≈1/10';return q<1?'น้อยไป':'มากไป'}
+var PATHINT={'1:0':{'น้อยไป':'อาจใช้ความสูงตึกต้นแทนระยะที่ตก'},'2:0':{'≈2 เท่า':'อาจลืมถอดรากที่สอง (ตอบ v²)'},'2:1':{'≈ครึ่งหนึ่ง':'อาจใช้ πr แทน 2πr','≈2 เท่า':'อาจใช้เส้นผ่านศูนย์กลาง'},
+ '3:0':{'≈2 เท่า':'ตอบคาบเต็ม T แทน T/2'},'3:1':{'≈4 เท่า':'ใช้เวลาที่ให้มาเป็น T/2 ไม่ได้ (คิดเป็น T)','≈¼':''},'4:0':{'≈2 เท่า':'ตอบคาบเต็ม T แทน T/2'},'4:1':{'มากไป':'อาจตอบมวลรวมแทนมวลกล่อง'}};
+/* ---------- render ---------- */
+function inRoom(s){var r=$('room').value;return !r||s.room===r}
+function render(){store('gd_room',$('room').value);var list=Object.values(D.stu).filter(inRoom);var N=list.length;
+ var started=list.filter(function(s){return Object.keys(s.lv).length}).length,all4=list.filter(function(s){return s.passed===4}).length;
+ var passCnt=0,starSum=0;list.forEach(function(s){[1,2,3,4].forEach(function(n){if(s.lv[n]&&s.lv[n].best){passCnt++;starSum+=s.lv[n].best}})});
+ var ans=0,fo=0,fn=0;Object.keys(D.cps).forEach(function(k){});
+ list.forEach(function(s){Object.keys(s.lv).forEach(function(n){var L=s.lv[n];ans+=L.n;var seen={};L.ans.forEach(function(a){var k=a.att+':'+a.cp;if(!seen[k]){seen[k]=1;fn++;if(a.ok)fo++}})})});
+ var recent=list.filter(function(s){return s.lastT&&Date.now()-s.lastT<15*60000}).length;
+ $('kpis').innerHTML=[['เริ่มเล่นแล้ว',started+' / '+N,'คน'],['ผ่านครบ 4 ด่าน',all4,'คน'],['ด่านที่ผ่านรวม',passCnt,'ดาวเฉลี่ย '+(passCnt?(starSum/passCnt).toFixed(1):'–')+' ดวง'],
+  ['ตอบถูกในครั้งแรก',fn?Math.round(100*fo/fn)+'%':'–','จาก '+fn+' โจทย์ที่เจอ'],['คำตอบทั้งหมด',ans,'ครั้ง'],['กำลังเล่นตอนนี้',recent,'คน (15 นาทีล่าสุด)']]
+  .map(function(k){return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>'}).join('');
+ $('lvbars').innerHTML=LEVELS.map(function(l){var c=[0,0,0,0,0];list.forEach(function(s){var L=s.lv[l.n];if(!L)c[4]++;else if(L.best)c[3-L.best]++;else c[3]++});
+  var w=function(x){return N?100*x/N:0};var cols=['#f59e0b','#fbbf24','#fde68a','#a5b4fc'];
+  return '<div class="lvrow"><div>'+l.icon+' ด่าน '+l.n+' <span class="mini">'+l.name+'</span></div><div class="bar">'+c.slice(0,4).map(function(x,i){return x?'<i style="width:'+w(x)+'%;background:'+cols[i]+'" title="'+x+' คน"></i>':''}).join('')+'</div><div class="mini">ผ่าน '+(c[0]+c[1]+c[2])+'/'+N+'</div></div>'}).join('');
+ var rooms=$('room').value?[$('room').value]:D.rooms;
+ $('roombars').innerHTML=rooms.map(function(rm){var ls=Object.values(D.stu).filter(function(s){return s.room===rm});var avg=ls.length?ls.reduce(function(a,s){return a+s.passed},0)/ls.length:0;var st=ls.filter(function(s){return Object.keys(s.lv).length}).length;
+  return '<div class="lvrow"><div>'+esc(rm)+' <span class="mini">เริ่ม '+st+'/'+ls.length+'</span></div><div class="bar"><i style="width:'+(avg/4*100)+'%;background:linear-gradient(90deg,#6C63FF,#A78BFA)"></i></div><div class="mini">'+avg.toFixed(1)+' / 4</div></div>'}).join('');
+ renderCps(list);renderTable();}
+function renderCps(list){var ids={};list.forEach(function(s){ids[s.id]=1});
+ var html='';LEVELS.forEach(function(l){[0,1].forEach(function(cp){var C={n:0,ok:0,firstN:0,firstOk:0,hint:0,low:0,high:0,pat:{}},seen={};
+  list.forEach(function(s){var L=s.lv[l.n];if(!L)return;L.ans.forEach(function(a){if(a.cp!==cp)return;C.n++;if(a.ok)C.ok++;if(a.h)C.hint++;var fk=s.id+':'+a.att;if(!seen[fk]){seen[fk]=1;C.firstN++;if(a.ok)C.firstOk++}
+   if(!a.ok&&a.c){var q=a.a/a.c;if(q<1)C.low++;else C.high++;var p=pattern(q);C.pat[p]=(C.pat[p]||0)+1}})});
+  var title=['ข้ามดาดฟ้า (หา v₀)','วางเบาะลม (หา R)','เหวี่ยงตะขอ (หา v สูงสุด)','ขึ้นม้าหมุน (v = 2πr/T)','โหนเชือก (หา T/2)','โหนลงเรือ (หา L)','สปริงบอร์ด (หา T/2)','ส่งกล่องโดรน (หามวล)'][(l.n-1)*2+cp];
+  var fr=C.firstN?Math.round(100*C.firstOk/C.firstN):0;var wrong=C.low+C.high;
+  var pats=Object.keys(C.pat).sort(function(a,b){return C.pat[b]-C.pat[a]}).slice(0,3).map(function(p){var h=(PATHINT[l.n+':'+cp]||{})[p];return '<span class="tag">'+p+' ×'+C.pat[p]+'</span>'+(h?'<span class="mini">'+h+'</span>':'')}).join('<br>');
+  html+='<div class="cpcard"><div class="h" style="color:'+LVC[l.n]+'">ด่าน '+l.n+'.'+(cp+1)+' '+title+'</div>'+
+   (C.firstN?'<div class="mini">ถูกในครั้งแรก '+fr+'% ('+C.firstOk+'/'+C.firstN+') · ตอบทั้งหมด '+C.n+' ครั้ง · ใช้คำใบ้ '+C.hint+'</div><div class="meter"><i style="width:'+fr+'%"></i></div>'+
+   (wrong?'<div class="errs">ตอบผิด '+wrong+' ครั้ง: น้อยไป '+C.low+' · มากไป '+C.high+'<br>'+pats+'</div>':'<div class="errs ok">ยังไม่มีคำตอบผิด</div>'):'<div class="mini">ยังไม่มีข้อมูล</div>')+'</div>'})});
+ $('cps').innerHTML=html;}
+function cell(L){if(!L)return '<span class="pill p0">–</span>';if(L.best)return '<span class="pill p'+L.best+'">'+'★'.repeat(L.best)+'</span>';
+ return '<span class="pill pp">จุด '+(L.cur||0)+'/2</span>'}
+function renderTable(){var q=$('q').value.trim();var list=Object.values(D.stu).filter(inRoom).filter(function(s){return !q||s.name.indexOf(q)>=0||String(s.no)===q||s.id.indexOf(q)>=0});
+ var so=$('sort').value;list.sort(function(a,b){if(so==='prog')return a.passed-b.passed||a.room.localeCompare(b.room)||a.no-b.no;if(so==='fail')return b.fail-a.fail;if(so==='last')return b.lastT-a.lastT;return a.room.localeCompare(b.room,'th',{numeric:true})||a.no-b.no});
+ $('stuSub').textContent='· '+list.length+' คน';
+ $('tbl').innerHTML='<tr><th>ห้อง</th><th class="c">เลขที่</th><th>ชื่อ</th>'+LEVELS.map(function(l){return '<th class="c">'+l.icon+' '+l.n+'</th>'}).join('')+'<th class="c">ตอบ</th><th class="c">พลาด</th><th class="c">คำใบ้</th><th>ล่าสุด</th></tr>'+
+  list.map(function(s){return '<tr class="st" onclick="openStu(\''+s.id+'\')"><td>'+esc(s.room)+'</td><td class="c">'+s.no+'</td><td>'+esc(s.name)+'</td>'+[1,2,3,4].map(function(n){return '<td class="c">'+cell(s.lv[n])+'</td>'}).join('')+
+   '<td class="c">'+(s.n||'')+'</td><td class="c">'+(s.fail?'<span class="pill pf">'+s.fail+'</span>':'')+'</td><td class="c">'+(s.hint||'')+'</td><td class="mini">'+esc(s.last||'')+'</td></tr>'}).join('');}
+function openStu(id){var s=D.stu[id],d=$('drawer');
+ var h='<button class="btn-ghost" style="float:right" onclick="$(\'drawer\').className=\'\'">✕ ปิด</button><h3>'+esc(s.name)+'</h3><div class="muted">'+esc(s.room)+' เลขที่ '+s.no+' · เลขประจำตัว '+esc(s.id)+'</div>';
+ LEVELS.forEach(function(l){var L=s.lv[l.n];h+='<div class="lvh" style="background:'+LVC[l.n]+'">'+l.icon+' ด่าน '+l.n+' '+l.name+' · '+(L?(L.best?'ผ่าน '+'★'.repeat(L.best)+' '+esc(L.code):'ยังไม่ผ่าน'):'ยังไม่เริ่ม')+'</div>';
+  var atts=L?uniq(L.ans.map(function(a){return String(a.att)}).concat([String(L.att)])):['0'];
+  atts.forEach(function(at){var P=genParams(l.n,s.id,s.room,String(s.no),+at);
+   h+='<div class="mini" style="margin:6px 0 2px">รอบที่ '+at+'</div><table><tr><th>จุด</th><th>เฉลย</th><th>คำตอบนักเรียน</th></tr>'+P.map(function(c,i){
+    var as=L?L.ans.filter(function(a){return a.att==at&&a.cp===i}):[];
+    return '<tr><td style="width:34%"><b>'+(i+1)+'. '+c.title+'</b><div class="mini">'+c.q.replace(/<[^>]+>/g,'')+'</div></td><td style="width:26%"><span class="ans">'+fx(c.ans,3)+' '+c.unit+'</span><div class="mini">'+c.sol.join('<br>')+'</div></td><td>'+
+     (as.length?as.map(function(a){return '<div class="'+(a.ok?'ok':'bad')+'">'+(a.ok?'✓ ':'✗ ')+fx(a.a,3)+' '+c.unit+(a.h?' <span class="tag">ใช้คำใบ้</span>':'')+'</div><div class="mini">'+esc(a.t)+'</div>'}).join(''):'<span class="mini">–</span>')+'</td></tr>'}).join('')+'</table>'})});
+ d.innerHTML=h;d.className='show';}
+function exportCsv(){var list=Object.values(D.stu).filter(inRoom).sort(function(a,b){return a.room.localeCompare(b.room,'th',{numeric:true})||a.no-b.no});
+ var rows=[['ห้อง','เลขที่','เลขประจำตัว','ชื่อ','ด่าน1 ดาว','ด่าน2 ดาว','ด่าน3 ดาว','ด่าน4 ดาว','ด่านที่ผ่าน','ดาวรวม','ตอบทั้งหมด','ตอบผิด','ใช้คำใบ้','เล่นล่าสุด']];
+ list.forEach(function(s){rows.push([s.room,s.no,s.id,s.name].concat([1,2,3,4].map(function(n){return s.lv[n]&&s.lv[n].best||0})).concat([s.passed,s.stars,s.n,s.fail,s.hint,s.last]))});
+ var csv='﻿'+rows.map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='game-progress'+($('room').value?'-'+$('room').value:'')+'.csv';a.click()}
+tok=load('gc_t');if(tok)loadData();
+</script>
+</body>
+</html>

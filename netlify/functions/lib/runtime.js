@@ -20,7 +20,8 @@ const ALLOWED = new Set([
   'requestPasswordReset', 'changePassword', 'getMyScores',
   'teacherLogin', 'teacherLogout', 'teacherInit', 'teacherGetAttendance', 'teacherSetAttendance',
   'teacherSetAttendanceBulk', 'teacherGetScores', 'teacherGetScorePair', 'teacherSetScore', 'teacherSetAssignmentWeek', 'teacherGetStudents',
-  'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos'
+  'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos',
+  'gameIdentify', 'gameLog', 'teacherGameData'
 ]);
 
 function colLetter(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
@@ -48,7 +49,7 @@ function readKv(values) {
 }
 
 /* ฟังก์ชันอ่านอย่างเดียวของนักเรียน: ใช้ข้อมูลที่โหลดไว้ในเครื่องเดียวกันได้ไม่เกิน snapshotTtlMs (ลดจำนวนครั้งที่เรียก Google) */
-const SNAP_FNS = new Set(['getPublicConfig', 'getRegisterNames', 'getMyScores']);
+const SNAP_FNS = new Set(['getPublicConfig', 'getRegisterNames', 'getMyScores', 'gameIdentify']);
 let SNAP = null;
 let SNAP_LOADING = null;
 
