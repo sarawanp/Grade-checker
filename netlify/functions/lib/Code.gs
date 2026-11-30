@@ -1215,3 +1215,111 @@ function seedAssignments_() {
   rows.push(['final', 'สอบปลายภาค', '', 'สอบปลายภาค', 'สอบ', '', 20, ++order, sem, subject, 'TRUE', '']);
   return rows;
 }
+
+/* ====================== เกมภารกิจนักฟิสิกส์ ====================== */
+/*
+ * นักเรียนยืนยันตัวตนด้วย ห้อง + เลขที่ + เลขประจำตัว (ต้องตรงกับทะเบียนในชีต scores)
+ * ทุกคำตอบในเกมถูกบันทึกเป็น 1 แถวในชีต gameLog (เพิ่มแถวอย่างเดียว ปลอดภัยเมื่อมีคนส่งพร้อมกัน)
+ */
+const SHEET_GAME = 'gameLog';
+const GAME_HEADERS = ['timestamp', 'classRoom', 'studentNo', 'studentId', 'fullName', 'level', 'cp', 'attempt', 'event', 'answer', 'correct', 'ok', 'hearts', 'hint', 'stars', 'coins', 'code'];
+const GAME_EVENTS = ['answer', 'finish', 'over'];
+
+function getGameSheet_() {
+  const ss = getSS_();
+  let sh = ss.getSheetByName(SHEET_GAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_GAME);
+    sh.getRange(1, 1, 1, GAME_HEADERS.length).setValues([GAME_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** หาแถวในทะเบียนที่ ห้อง + เลขที่ + เลขประจำตัว ตรงกันทั้งหมด */
+function gameMatch_(classRoom, studentNo, studentId) {
+  const room = normRoom_(classRoom), id = normId_(studentId);
+  if (!room || !id || !str_(studentNo)) return null;
+  return loadRoster_().filter(r => normRoom_(r.classRoom) === room && normId_(r.studentId) === id && sameNumber_(r.studentNo, studentNo))[0] || null;
+}
+
+function gameProgressOf_(studentId) {
+  const sh = getSS_().getSheetByName(SHEET_GAME);
+  const prog = {};
+  if (!sh) return prog;
+  const id = normId_(studentId);
+  readObjects_(sh).forEach(r => {
+    if (normId_(r.studentId) !== id) return;
+    const lv = Number(r.level);
+    if (!(lv >= 1 && lv <= 4)) return;
+    const p = prog[lv] || (prog[lv] = { att: 0, best: 0, code: '', cp: 0 });
+    const att = Number(r.attempt) || 0;
+    if (att > p.att) { p.att = att; p.cp = 0; }
+    const ev = str_(r.event);
+    if (ev === 'over' && att + 1 > p.att) { p.att = att + 1; p.cp = 0; }
+    if (ev === 'answer' && str_(r.ok) === '1' && att === p.att) p.cp = Math.max(p.cp, (Number(r.cp) || 0) + 1);
+    if (ev === 'finish') { const st = Number(r.stars) || 0; if (st >= p.best) { p.best = st; p.code = str_(r.code); } }
+  });
+  return prog;
+}
+
+/** เข้าเกม: ตรวจว่าตรงกับทะเบียน แล้วคืนชื่อและความคืบหน้าเดิม (เล่นต่อข้ามเครื่องได้) */
+function gameIdentify(classRoom, studentNo, studentId) {
+  try {
+    const r = gameMatch_(classRoom, studentNo, studentId);
+    if (!r) return fail_('ข้อมูลไม่ตรงกับรายชื่อ ตรวจห้อง เลขที่ และเลขประจำตัวอีกครั้ง');
+    return {
+      success: true,
+      student: { classRoom: str_(r.classRoom), studentNo: Number(r.studentNo) || str_(r.studentNo), studentId: normId_(r.studentId), fullName: str_(r.fullName) },
+      progress: gameProgressOf_(r.studentId)
+    };
+  } catch (e) {
+    return fail_('เกิดข้อผิดพลาด: ' + e.message);
+  }
+}
+
+function gameNum_(v, lo, hi) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '';
+  return Math.max(lo, Math.min(hi, Math.round(n * 1000) / 1000));
+}
+
+/** บันทึกเหตุการณ์ในเกม (ส่งมาได้ครั้งละหลายรายการ) */
+function gameLog(ident, events) {
+  try {
+    ident = ident || {};
+    const r = gameMatch_(ident.classRoom, ident.studentNo, ident.studentId);
+    if (!r) return fail_('ข้อมูลไม่ตรงกับรายชื่อ');
+    const list = (Array.isArray(events) ? events : []).slice(0, 30);
+    const sh = getGameSheet_();
+    const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'd/M/yyyy HH:mm:ss');
+    let n = 0;
+    list.forEach(ev => {
+      ev = ev || {};
+      const event = str_(ev.event);
+      const level = Number(ev.level);
+      if (GAME_EVENTS.indexOf(event) === -1 || !(level >= 1 && level <= 4)) return;
+      sh.appendRow([
+        str_(ev.at) || now, str_(r.classRoom), Number(r.studentNo) || str_(r.studentNo), normId_(r.studentId), str_(r.fullName),
+        level, gameNum_(ev.cp, 0, 1), gameNum_(ev.attempt, 0, 999), event,
+        gameNum_(ev.answer, -1e6, 1e6), gameNum_(ev.correct, -1e6, 1e6), ev.ok ? 1 : 0,
+        gameNum_(ev.hearts, 0, 3), ev.hint ? 1 : 0, gameNum_(ev.stars, 0, 3), gameNum_(ev.coins, 0, 9999),
+        safeText_(String(ev.code || '').slice(0, 30))
+      ]);
+      n++;
+    });
+    return { success: true, saved: n };
+  } catch (e) {
+    return fail_('บันทึกผลไม่สำเร็จ: ' + e.message);
+  }
+}
+
+/** ข้อมูลทั้งหมดสำหรับแดชบอร์ดเกม (ครูเท่านั้น) */
+function teacherGameData(token) {
+  return teacherGuard_(token, () => {
+    const roster = loadRoster_().map(r => [str_(r.classRoom), Number(r.studentNo) || str_(r.studentNo), normId_(r.studentId), str_(r.fullName)]);
+    const sh = getSS_().getSheetByName(SHEET_GAME);
+    const rows = sh ? readObjects_(sh).map(o => GAME_HEADERS.map(h => h === 'timestamp' ? fmtDate_(o[h]) || str_(o[h]) : (o[h] === undefined ? '' : o[h]))) : [];
+    return { headers: GAME_HEADERS, roster: roster, rows: rows };
+  });
+}

@@ -13,4 +13,12 @@ const out = path.join(__dirname, 'public');
   if (!h.includes('/gas-shim.js')) h = h.replace(/<head>/i, '<head>\n<script src="/gas-shim.js"></script>');
   fs.writeFileSync(path.join(out, f), h);
 });
+/* 3) เกมภารกิจนักฟิสิกส์: รวม src/game/* เป็นหน้าเดียว */
+const gdir = path.join(__dirname, 'src', 'game');
+const gen = fs.readFileSync(path.join(gdir, 'gen.js'), 'utf8');
+const game = fs.readFileSync(path.join(gdir, 'game.js'), 'utf8');
+fs.writeFileSync(path.join(out, 'game.html'), fs.readFileSync(path.join(gdir, 'shell.html'), 'utf8').split('/*JS*/').join('(()=>{\n' + gen + '\n' + game + '\n})();'));
+let dash = fs.readFileSync(path.join(gdir, 'dash.html'), 'utf8').split('/*GEN*/').join(gen);
+if (!dash.includes('/gas-shim.js')) dash = dash.replace(/<head>/i, '<head>\n<script src="/gas-shim.js"></script>');
+fs.writeFileSync(path.join(out, 'game-dashboard.html'), dash);
 console.log('built');

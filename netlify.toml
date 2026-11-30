@@ -12,6 +12,16 @@
   status = 200
 
 [[redirects]]
+  from = "/game"
+  to = "/game.html"
+  status = 200
+
+[[redirects]]
+  from = "/game-dashboard"
+  to = "/game-dashboard.html"
+  status = 200
+
+[[redirects]]
   from = "/teacher"
   to = "/teacher.html"
   status = 200
