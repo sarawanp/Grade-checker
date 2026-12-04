@@ -186,7 +186,7 @@ function renderCps(list){var ids={};list.forEach(function(s){ids[s.id]=1});
  var html='';LEVELS.forEach(function(l){[0,1].forEach(function(cp){var C={n:0,ok:0,firstN:0,firstOk:0,hint:0,low:0,high:0,pat:{}},seen={};
   list.forEach(function(s){var L=s.lv[l.n];if(!L)return;L.ans.forEach(function(a){if(a.cp!==cp)return;C.n++;if(a.ok)C.ok++;if(a.h)C.hint++;var fk=s.id+':'+a.att;if(!seen[fk]){seen[fk]=1;C.firstN++;if(a.ok)C.firstOk++}
    if(!a.ok&&a.c){var q=a.a/a.c;if(q<1)C.low++;else C.high++;var p=pattern(q);C.pat[p]=(C.pat[p]||0)+1}})});
-  var title=['ข้ามดาดฟ้า (หา v₀)','วางเบาะลม (หา R)','เหวี่ยงตะขอ (หา v สูงสุด)','ขึ้นม้าหมุน (v = 2πr/T)','โหนเชือก (หา T/2)','โหนลงเรือ (หา L)','สปริงบอร์ด (หา T/2)','ส่งกล่องโดรน (หามวล)'][(l.n-1)*2+cp];
+  var title=['ข้ามดาดฟ้า (หา vx)','วางเบาะลม (หา x)','เหวี่ยงตะขอ (หา v สูงสุด)','ขึ้นม้าหมุน (v = 2πr/T)','โหนเชือก (หา T/2)','โหนลงเรือ (หา L)','สปริงบอร์ด (หา T/2)','ส่งกล่องโดรน (หามวล)'][(l.n-1)*2+cp];
   var fr=C.firstN?Math.round(100*C.firstOk/C.firstN):0;var wrong=C.low+C.high;
   var pats=Object.keys(C.pat).sort(function(a,b){return C.pat[b]-C.pat[a]}).slice(0,3).map(function(p){var h=(PATHINT[l.n+':'+cp]||{})[p];return '<span class="tag">'+p+' ×'+C.pat[p]+'</span>'+(h?'<span class="mini">'+h+'</span>':'')}).join('<br>');
   html+='<div class="cpcard"><div class="h" style="color:'+LVC[l.n]+'">ด่าน '+l.n+'.'+(cp+1)+' '+title+'</div>'+

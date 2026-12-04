@@ -193,7 +193,7 @@ $('bfs').onclick=()=>{const el=document.documentElement;
  try{const p=req.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>toast('เปิดเต็มจอไม่ได้ในหน้านี้ ลองเปิดลิงก์เกมในแท็บใหม่',5000));
   if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){toast('เปิดเต็มจอไม่ได้ในหน้านี้ ลองเปิดลิงก์เกมในแท็บใหม่',5000);}};
 $('bmap').onclick=()=>showMap();
-const FORM={1:'แนวระดับ: x = v₀t (ความเร็วคงตัว)<br>แนวดิ่ง: y = ½gt² (g = 10 m/s²)<br>เวลาลอยขึ้นกับความสูงที่ตกเท่านั้น',
+const FORM={1:'แนวระดับ: x = v<sub>x</sub>t (ความเร็วคงตัว)<br>แนวดิ่ง: y = v<sub>y1</sub>t + ½gt² (g = 10 m/s²)<br>ขว้างในแนวระดับ → v<sub>y1</sub> = 0<br>เวลาลอยขึ้นกับความสูงที่ตกเท่านั้น',
  2:'v = 2πr ÷ T<br>a = v² ÷ r (ทิศเข้าสู่ศูนย์กลาง)<br>F = mv² ÷ r',
  3:'T = 2π√(L/g)<br>จากปลายข้างหนึ่งไปอีกข้าง = T/2<br>คาบไม่ขึ้นกับมวลและแอมพลิจูด (มุมเล็ก)',
  4:'T = 2π√(m/k)<br>จากต่ำสุดไปสูงสุด = T/2<br>คาบไม่ขึ้นกับแอมพลิจูด'};
@@ -318,8 +318,8 @@ function tagT(x,y,t,col){ctx.font='700 15px Mitr,Sarabun';const w=ctx.measureTex
 function dimV(x,y0,y1,label,col='#7a5af5',left=false){const X=sx(x);ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(X,sy(y0));ctx.lineTo(X,sy(y1));ctx.stroke();[y0,y1].forEach(y=>{ctx.beginPath();ctx.moveTo(X-7,sy(y));ctx.lineTo(X+7,sy(y));ctx.stroke()});ctx.font='700 15px Mitr,Sarabun';const tw=ctx.measureText(label).width+14;tagT(left?X-tw-8:X+8,(sy(y0)+sy(y1))/2,label,col);}
 function dimH(x0,x1,y,label,col='#d6452d'){ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(sx(x0),sy(y));ctx.lineTo(sx(x1),sy(y));ctx.stroke();ctx.setLineDash([]);[x0,x1].forEach(x=>{ctx.beginPath();ctx.moveTo(sx(x),sy(y)-7);ctx.lineTo(sx(x),sy(y)+7);ctx.stroke()});tagT((sx(x0)+sx(x1))/2-34,sy(y)-14,label,col);}
 function cpStatic(cp,i){const active=i===M.cp&&(M.mode==='ask'||M.mode==='act');
- if(cp.kind==='proj'&&active){dimV(cp.E-0.2,cp.H1,cp.H2,`ตก ${fx(cp.H1-cp.H2)} m`,'#7a5af5',true);dimH(cp.E,cp.E+cp.D,cp.H2+0.4,`D = ${fx(cp.D)} m`);}
- if(cp.kind==='mat'&&active){dimV(cp.E-0.2,cp.H,0,`H = ${fx(cp.H)} m`,'#7a5af5',true);tagT(sx(cp.E)+8,sy(cp.H)-100,`v₀ = ${fx(cp.v)} m/s`,'#7a5af5');}
+ if(cp.kind==='proj'&&active){dimV(cp.E-0.2,cp.H1,cp.H2,`y = ${fx(cp.H1-cp.H2)} m`,'#7a5af5',true);dimH(cp.E,cp.E+cp.D,cp.H2+0.4,`x = ${fx(cp.D)} m`);}
+ if(cp.kind==='mat'&&active){dimV(cp.E-0.2,cp.H,0,`y = ${fx(cp.H)} m`,'#7a5af5',true);tagT(sx(cp.E)+8,sy(cp.H)-100,`vx = ${fx(cp.v)} m/s`,'#7a5af5');}
  if(cp.kind==='hook'){const px=sx(cp.post);if(px>-40&&px<W+40){ctx.fillStyle=lg(px-8,0,px+8,0,'#c99a62','#8a5a2b');rr(px-8,sy(cp.bh+1.2),16,1.2*S,4,ctx.fillStyle,'#2b2233');ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(px,sy(cp.bh+1.2),9,0,7);ctx.fill();ctx.stroke();}
   if(active)tagT(sx(cp.E)-40,sy(cp.bh)+30,`m = ${fx(cp.m)} kg · r = ${fx(cp.r)} m`,'#7a5af5');}
  if(cp.kind==='carousel'){cp.spin=(cp.spin||0);if(!(ACT&&CP[M.cp]===cp))cp.spin+=1/60*2*Math.PI/cp.T;carouselDraw(cp);if(active)tagT(sx(cp.cx)-50,sy(cp.bh)-250+40,`T = ${fx(cp.T)} s/รอบ`,'#7a5af5');}
