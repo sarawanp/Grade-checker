@@ -8,7 +8,7 @@ const src = {
 fs.writeFileSync(path.join(lib, 'sources.js'), '/* สร้างอัตโนมัติโดย build.js ห้ามแก้ */\nmodule.exports = ' + JSON.stringify(src) + ';\n');
 
 const out = path.join(__dirname, 'public');
-['index.html', 'teacher.html'].forEach((f) => {
+['index.html', 'teacher.html', 'review.html'].forEach((f) => {
   let h = fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
   if (!h.includes('/gas-shim.js')) h = h.replace(/<head>/i, '<head>\n<script src="/gas-shim.js"></script>');
   fs.writeFileSync(path.join(out, f), h);

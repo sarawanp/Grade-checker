@@ -11,6 +11,11 @@ const MOCK = new vm.Script(MOCK_SRC, { filename: 'gas-mock.js' });
 const CODE = new vm.Script(CODE_SRC, { filename: 'Code.gs' });
 
 const CACHE_SHEET = '_cache';
+/* ข้อมูลตั้งต้นของการตรวจทาน Quiz 1 (ไฟล์ JSON ในโฟลเดอร์ Drive ส่วนตัวที่แชร์ให้ service account) */
+const REVIEW_SHEET = 'quiz1Review';
+const REVIEW_FNS = new Set(['teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan']);
+const REVIEW_SEED_FILE = '1H4C-1HcbOYGOhVOY6Xiqk8MplN7R5I8m';
+const SCAN_MAX = 3 * 1024 * 1024;
 const PROPS_SHEET = '_props';
 const KV_HEAD = ['key', 'value', 'expiresAt'];
 
@@ -21,7 +26,8 @@ const ALLOWED = new Set([
   'teacherLogin', 'teacherLogout', 'teacherInit', 'teacherGetAttendance', 'teacherSetAttendance',
   'teacherSetAttendanceBulk', 'teacherGetScores', 'teacherGetScorePair', 'teacherSetScore', 'teacherSetAssignmentWeek', 'teacherGetStudents',
   'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos',
-  'gameIdentify', 'gameLog', 'teacherGameData'
+  'gameIdentify', 'gameLog', 'teacherGameData',
+  'teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan'
 ]);
 
 function colLetter(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
@@ -161,6 +167,12 @@ async function execute(fn, args, deps, snap, dry) {
     }
   }
 
+  /* 4.5) ตรวจทาน Quiz 1: ครั้งแรกที่ยังไม่มีแท็บ ให้ดึงข้อมูลตั้งต้นจาก Drive มาสร้าง */
+  if (REVIEW_FNS.has(fn) && !titles.includes(REVIEW_SHEET) && google.driveMedia) {
+    try { ctx.__reviewSeed = (await google.driveMedia(env.QUIZ1_REVIEW_SEED || REVIEW_SEED_FILE)).toString('utf8'); }
+    catch (e) { console.error('review seed failed', e.message); }
+  }
+
   /* 5) เรียกฟังก์ชันจริง */
   ctx.__fn = fn;
   ctx.__argsJson = JSON.stringify(args);
@@ -186,7 +198,17 @@ async function execute(fn, args, deps, snap, dry) {
   if (hasChanges) SNAP = null;
   await flush(google, meta, sheetChanges, cacheChanges, propChanges, cacheKv, propsKv, raw);
 
-  return { status: 200, json: resultJson === undefined ? null : JSON.parse(resultJson) };
+  const out = resultJson === undefined ? null : JSON.parse(resultJson);
+  /* รูปสแกน: ดึงเฉพาะช่วงไบต์ของนักเรียนคนนั้นจากไฟล์รวมใน Drive */
+  if (fn === 'teacherGetScan' && out && out.success && out.scan) {
+    const sc = out.scan; delete out.scan;
+    if (!/^[A-Za-z0-9_-]{10,}$/.test(String(sc.file)) || !(sc.len > 0 && sc.len <= SCAN_MAX) || !(sc.off >= 0)) {
+      return { status: 200, json: { success: false, message: 'ข้อมูลรูปไม่ถูกต้อง' } };
+    }
+    try { out.image = 'data:image/jpeg;base64,' + (await google.driveRange(sc.file, sc.off, sc.len)).toString('base64'); }
+    catch (e) { console.error('scan fetch failed', e.message); return { status: 200, json: { success: false, message: 'โหลดรูปสแกนไม่สำเร็จ ตรวจว่าแชร์โฟลเดอร์สแกนให้ service account แล้ว' } }; }
+  }
+  return { status: 200, json: out };
 }
 
 async function flush(google, meta, sheetChanges, cacheChanges, propChanges, cacheKv, propsKv, raw) {
