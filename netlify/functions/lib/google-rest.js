@@ -73,6 +73,16 @@ function createGoogle(env) {
       } while (pageToken);
       return files;
     },
+    async driveMedia(fileId) {
+      const res = await call('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true');
+      return Buffer.from(await res.arrayBuffer());
+    },
+    async driveRange(fileId, off, len) {
+      const res = await call('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true',
+        { headers: { Range: 'bytes=' + off + '-' + (off + len - 1) } });
+      const b = Buffer.from(await res.arrayBuffer());
+      return b.length > len ? b.subarray(off, off + len) : b;   /* เผื่อเซิร์ฟเวอร์ไม่รองรับ Range */
+    },
     async driveThumb(link) {
       const small = String(link).replace(/=s\d+$/, '=s160');
       const res = await call(small);

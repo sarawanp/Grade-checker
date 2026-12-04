@@ -1323,3 +1323,145 @@ function teacherGameData(token) {
     return { headers: GAME_HEADERS, roster: roster, rows: rows };
   });
 }
+
+/* ---------- ตรวจทานกระดาษคำตอบ Quiz 1 (ครูเท่านั้น) ----------
+ * แท็บ quiz1Review: 1 แถว = กระดาษ 1 แผ่น (classRoom, studentNo, set, i1..i16, orig, note, adj, reviewed, reviewedAt, pack, off, len)
+ * รูปสแกนเก็บใน Google Drive (โฟลเดอร์ส่วนตัวที่แชร์ให้ service account) ไม่อยู่ใน repo
+ */
+const SHEET_REVIEW = 'quiz1Review';
+const REVIEW_KEY = 'quiz1';
+const REVIEW_FULL = [1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+const REVIEW_TOTAL = 18;
+const REVIEW_MAX = 3;
+
+function reviewSheet_() {
+  const ss = getSS_();
+  let sh = ss.getSheetByName(SHEET_REVIEW);
+  if (!sh && typeof __reviewSeed !== 'undefined' && __reviewSeed) {
+    const rows = JSON.parse(__reviewSeed);
+    sh = ss.insertSheet(SHEET_REVIEW);
+    sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows.map(r => r.map(v => v == null ? '' : v)));
+  }
+  if (!sh) throw new Error('ยังไม่มีข้อมูลตรวจทาน (แท็บ ' + SHEET_REVIEW + ')');
+  return sh;
+}
+
+function reviewItems_(r) {
+  const a = [];
+  for (let i = 1; i <= 16; i++) a.push(toNum_(r['i' + i]) || 0);
+  return a;
+}
+
+function reviewScore3_(items) {
+  const t = items.reduce((s, x) => s + x, 0);
+  return Math.round(t * REVIEW_MAX / REVIEW_TOTAL * 10 + 1e-9) / 10;
+}
+
+function reviewRoster_(room) {
+  const out = {};
+  readObjects_(getSheet_(SHEET_SCORES)).forEach(s => {
+    if (normRoom_(s.classRoom) !== normRoom_(room)) return;
+    out[String(Number(s.studentNo))] = { id: normId_(s.studentId), name: str_(s.fullName), published: s[REVIEW_KEY + '_score'] };
+  });
+  return out;
+}
+
+function teacherGetReview(token, classRoom) {
+  return teacherGuard_(token, () => {
+    const all = readObjects_(reviewSheet_());
+    const rooms = [];
+    all.forEach(r => { const x = str_(r.classRoom); if (rooms.indexOf(x) < 0) rooms.push(x); });
+    rooms.sort();
+    const room = str_(classRoom) || rooms[0] || '';
+    const roster = reviewRoster_(room);
+    const seen = {};
+    const papers = all.filter(r => normRoom_(r.classRoom) === normRoom_(room)).map(r => {
+      const no = String(Number(r.studentNo));
+      seen[no] = true;
+      const st = roster[no] || {};
+      const items = reviewItems_(r);
+      let orig = items;
+      try { orig = JSON.parse(str_(r.orig) || 'null') || items; } catch (e) { /* ใช้ค่าปัจจุบัน */ }
+      let adj = null;
+      try { adj = str_(r.adj) ? JSON.parse(str_(r.adj)) : null; } catch (e) { adj = null; }
+      const pub = st.published;
+      return {
+        no: Number(no), name: st.name || '', set: toNum_(r.set), items: items, orig: orig,
+        note: str_(r.note), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
+        reviewedAt: fmtDate_(r.reviewedAt), score: reviewScore3_(items),
+        published: (pub === '' || pub == null) ? null : (isScoreX_(pub) ? 'x' : toNum_(pub))
+      };
+    }).sort((a, b) => a.no - b.no);
+    const absent = Object.keys(roster).filter(no => !seen[no]).map(no => ({ no: Number(no), name: roster[no].name }))
+      .sort((a, b) => a.no - b.no);
+    return { rooms: rooms, room: room, full: REVIEW_FULL, papers: papers, absent: absent };
+  });
+}
+
+function findReviewRow_(sh, room, no) {
+  return readObjects_(sh).find(r => normRoom_(r.classRoom) === normRoom_(room) && sameNumber_(r.studentNo, no));
+}
+
+function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed) {
+  return teacherGuard_(token, () => {
+    if (!Array.isArray(items) || items.length !== 16) throw new Error('ข้อมูลคะแนนไม่ครบ');
+    const clean = items.map((v, i) => {
+      const n = Number(v), f = REVIEW_FULL[i];
+      if (!(n === 0 || n === f || n === f / 2)) throw new Error('คะแนนข้อที่ ' + (i + 1) + ' ไม่ถูกต้อง');
+      return n;
+    });
+    let adj = '';
+    if (adjJson) {
+      adj = String(adjJson);
+      if (adj.length > 4000) throw new Error('ข้อมูลตำแหน่งกรอบยาวเกินไป');
+      JSON.parse(adj);
+    }
+    return withLock_(() => {
+      const sh = reviewSheet_();
+      const r = findReviewRow_(sh, classRoom, studentNo);
+      if (!r) throw new Error('ไม่พบกระดาษของเลขที่นี้');
+      const idx = headerIndex_(sh);
+      sh.getRange(r._row, idx.i1, 1, 16).setValues([clean]);
+      sh.getRange(r._row, idx.adj).setValue(adj);
+      if (reviewed !== null && reviewed !== undefined) {
+        sh.getRange(r._row, idx.reviewed).setValue(reviewed ? 'TRUE' : '');
+        sh.getRange(r._row, idx.reviewedAt).setValue(reviewed ? new Date() : '');
+      }
+      return { score: reviewScore3_(clean) };
+    });
+  });
+}
+
+/** ส่งคะแนนทั้งห้องขึ้นเว็บนักเรียน (เขียน quiz1_score) ทำได้เมื่อตรวจทานครบทุกแผ่น */
+function teacherPublishReview(token, classRoom) {
+  return teacherGuard_(token, () => withLock_(() => {
+    const rows = readObjects_(reviewSheet_()).filter(r => normRoom_(r.classRoom) === normRoom_(classRoom));
+    if (!rows.length) throw new Error('ไม่พบข้อมูลห้องนี้');
+    const left = rows.filter(r => str_(r.reviewed) === '' || str_(r.reviewed).toUpperCase() === 'FALSE');
+    if (left.length) throw new Error('ยังตรวจทานไม่ครบ เหลืออีก ' + left.length + ' แผ่น');
+    const roster = reviewRoster_(classRoom);
+    const sh = getSheet_(SHEET_SCORES);
+    const col = getOrCreateCol_(sh, REVIEW_KEY + '_score');
+    const idx = headerIndex_(sh);
+    let n = 0;
+    rows.forEach(r => {
+      const st = roster[String(Number(r.studentNo))];
+      if (!st) return;
+      const row = findRowById_(sh, idx, st.id);
+      if (!row) return;
+      sh.getRange(row, col).setValue(reviewScore3_(reviewItems_(r)));
+      if (idx.updatedAt) sh.getRange(row, idx.updatedAt).setValue(new Date());
+      n++;
+    });
+    return { published: n };
+  }));
+}
+
+/** คืนตำแหน่งรูปสแกนใน Drive (ฝั่งเซิร์ฟเวอร์ดึงรูปต่อให้) */
+function teacherGetScan(token, classRoom, studentNo) {
+  return teacherGuard_(token, () => {
+    const r = findReviewRow_(reviewSheet_(), classRoom, studentNo);
+    if (!r) throw new Error('ไม่พบกระดาษของเลขที่นี้');
+    return { scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
+  });
+}
