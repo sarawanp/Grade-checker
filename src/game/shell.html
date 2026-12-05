@@ -78,12 +78,15 @@ kbd{border:2px solid #2b2233;border-radius:6px;padding:0 6px;font:600 13px Mitr;
  .stars{font-size:28px}.code{font-size:16px;padding:4px 10px}.life{font-size:12px;margin-top:4px;padding:4px 8px}.hint{font-size:13px}.hinttxt,.formula{font-size:12.5px}
  #hud{height:42px;padding:4px 8px}.prog span{width:22px;height:22px;font-size:11px}.overlay{padding-top:46px}.lvs{display:none}}
 #rot{display:none}
+#bjump{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:6;width:clamp(78px,13vmin,118px);height:clamp(78px,13vmin,118px);border-radius:50%;border:3px solid rgba(255,255,255,.85);background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.75),rgba(255,255,255,.18) 38%,rgba(120,90,200,.35) 70%,rgba(60,40,120,.5));box-shadow:0 6px 18px rgba(30,20,60,.35),inset 0 -6px 12px rgba(40,20,90,.35);color:#fff;font:700 clamp(14px,2.4vmin,19px) Mitr;text-shadow:0 2px 0 #2b2233,0 0 6px rgba(43,34,51,.6);display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;backdrop-filter:blur(2px)}
+#bjump.on{display:flex}#bjump.press{transform:scale(.92)}#bjump .ar{font-size:1.5em;line-height:1}
 @media (orientation:portrait) and (max-width:700px){#rot{display:block;position:absolute;left:8px;right:8px;bottom:8px;z-index:4;text-align:center;color:#fff;font:500 14px Mitr;opacity:.85}}
 </style></head><body>
 <div id="stage">
 <canvas id="cv" width="960" height="540"></canvas>
 <div id="hud"><button class="hb" id="bmap">🗺</button><span id="lvname">แผนที่ภารกิจ</span><div class="prog sp" id="prog"></div><span class="badge" id="hearts">❤❤❤</span><span class="badge">🪙 <b id="coins">0</b></span><span class="badge" id="sync">☁</span><button class="hb" id="bfs">⛶ เต็มจอ</button></div>
 <div id="pop"></div><div id="toast"></div>
+<button id="bjump" aria-label="กระโดด"><span class="ar">⤒</span><span>กระโดด</span></button>
 <div id="rot">📱↻ หมุนจอเป็นแนวนอนจะเห็นฉากใหญ่ขึ้น</div>
 <div id="ov"></div>
 </div>
