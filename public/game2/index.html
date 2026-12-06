@@ -1993,6 +1993,12 @@
       gameState.shakeTimer = 0;
 
       const cp2 = cps[1];
+      const cp1c = cps[0];
+      cp1c.rpx = cp1c.r * pxPerM();
+      const newC = cp1c.worldEdgeX + cp1c.rpx * 1.12 + 120;
+      const L2SHIFT = Math.max(0, Math.round(newC + cp1c.rpx * 1.12 - (cp1c.rideCenterX + 100)));
+      cp1c.rideCenterX = Math.round(newC);
+      cp2.worldEdgeX += L2SHIFT; cp2.rideCenterX += L2SHIFT;
       // Continuous canal boardwalk pier spanning comfortably past the finish line
       gameState.segments = [
         { x1: -200, x2: cp2.rideCenterX + 1800, yOffset: 0 },
@@ -2078,8 +2084,8 @@
       addCrateAndArc(1920, 0);
 
       // Section 2 (between Carousel CP1 & Spin Ride CP2 at 4380)
-      addCrateAndArc(3180, 0);
-      addSpringRampAndHighArc(3560, 0);
+      addCrateAndArc(3180 + L2SHIFT, 0);
+      addSpringRampAndHighArc(3560 + L2SHIFT, 0);
 
       gameState.sim.active = false;
       gameState.sim.riderOnRide = false;
@@ -2332,16 +2338,35 @@
     let viewH = 720;
     let dpr = 1;
 
+    let ZOOM = 1, REAL_W = 1280, REAL_H = 720;
+    function pxPerM() { return Math.max(82, Math.min(126, REAL_H * 0.2)) / 1.6; }
+    function zoomTarget() {
+      if (gameState.screen !== 'playing' || gameState.levelId !== 2 || gameState.cpIndex !== 0) return 1;
+      const cp = gameState.checkpoints[0];
+      if (!cp || !cp.rpx || gameState.rider.x < cp.worldEdgeX - 1500) return 1;
+      const need = (cp.rideCenterX + cp.rpx * 1.18 + 60) - (cp.worldEdgeX - 260);
+      const zw = REAL_W * (gameState.cpPhase === 'running' ? 0.95 : 0.6) / need;
+      const zh = REAL_H * 0.58 / (6.6 * pxPerM());
+      return Math.max(0.3, Math.min(1, zw, zh));
+    }
+    function applyZoom(dt) {
+      const t = zoomTarget();
+      ZOOM += (t - ZOOM) * Math.min(1, dt * 2.6);
+      if (Math.abs(t - ZOOM) < 0.002) ZOOM = t;
+      viewW = REAL_W / ZOOM; viewH = REAL_H / ZOOM;
+    }
     function getBaseGroundY() {
       return Math.round(viewH * 0.64);
     }
 
     function handleResize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      viewW = window.innerWidth;
-      viewH = window.innerHeight;
-      canvas.width = Math.round(viewW * dpr);
-      canvas.height = Math.round(viewH * dpr);
+      REAL_W = window.innerWidth;
+      REAL_H = window.innerHeight;
+      viewW = REAL_W / ZOOM;
+      viewH = REAL_H / ZOOM;
+      canvas.width = Math.round(REAL_W * dpr);
+      canvas.height = Math.round(REAL_H * dpr);
     }
     window.addEventListener('resize', handleResize);
     handleResize();
@@ -2783,7 +2808,7 @@
         s.totalTime = 2.3;
         s.rideCenterX = cp.rideCenterX;
         s.rideAngle = 0;
-        s.rideRadius = 86;
+        s.rideRadius = (cp.rpx || 86) * 0.86;
         s.endGroundY = 0;
         const diff = studentVal - cp.answer;
         const diffAbs = Math.abs(diff).toFixed(2).replace(/\.?0+$/, '');
@@ -2911,7 +2936,7 @@
             } else if (gameState.levelId === 3 || gameState.levelId === 4) {
               r.x = Math.max(r.x, gameState.segments[1].x1 + 40);
             } else {
-              r.x = Math.max(r.x, cp.rideCenterX + 145);
+              r.x = Math.max(r.x, cp.rideCenterX + (cp.rpx || 86) * 1.12 + 70);
             }
             updateHud();
           } else {
@@ -3453,17 +3478,18 @@
         } else if (s.mode === 'circular_v') {
           // Carousel simulation
           s.elapsed += dt;
-          if (s.elapsed < 0.35) {
-            const p = s.elapsed / 0.35;
+          if (s.elapsed < 0.55) {
+            const p = s.elapsed / 0.55;
             r.x = s.startX + (s.rideCenterX - s.startX) * p;
-            r.y = -58 * Math.sin(p * Math.PI) - 56 * p;
+            r.y = -(90 + s.rideRadius * 0.12) * Math.sin(p * Math.PI) - 56 * p;
             r.pose = 'jump';
             s.riderOnRide = false;
           } else {
             const ratio = Math.max(0.35, Math.min(2.4, s.studentVal / cp.answer));
+            const W0 = Math.max(1.0, 2 * Math.PI / (cp.T || 6));
             const omega = s.passed
-              ? 3.2
-              : (s.studentVal > cp.answer ? Math.min(7.5, 3.2 * ratio) : Math.max(1.0, 3.2 * ratio));
+              ? W0
+              : (s.studentVal > cp.answer ? Math.min(W0 * 2.4, W0 * ratio) : Math.max(0.4, W0 * ratio));
             s.rideAngle += omega * dt;
 
             if (s.passed) {
@@ -3488,7 +3514,7 @@
                   sfx.hit();
                   spawnSparkles(r.x, getBaseGroundY() - 58, 12, '#f87171');
                 }
-                r.x = s.rideCenterX + 40 + ft * 210;
+                r.x = s.rideCenterX + s.rideRadius + 20 + ft * 260;
                 r.y = Math.min(0, -58 - 190 * ft + 0.5 * 950 * ft * ft);
                 r.pose = 'oops';
               }
@@ -3496,14 +3522,14 @@
               // Too slow: slips behind carousel
               s.riderOnRide = false;
               const ft = s.elapsed - 0.35;
-              r.x = s.rideCenterX - Math.min(140, ft * 80);
+              r.x = s.rideCenterX - s.rideRadius - 30 - Math.min(140, ft * 80);
               r.y = Math.min(0, -48 + ft * 68);
               r.pose = 'oops';
             }
           }
 
           if (s.elapsed >= s.totalTime) {
-            if (s.passed) r.x = s.rideCenterX + 145;
+            if (s.passed) r.x = s.rideCenterX + s.rideRadius / 0.86 * 1.12 + 70;
             r.y = s.endGroundY;
             finishCheckpointSimulation();
           }
@@ -3706,6 +3732,10 @@
         targetCamY = r.y * 0.65;
       }
 
+      if (gameState.levelId === 2 && gameState.cpIndex === 0 && gameState.cpPhase !== 'running' && gameState.checkpoints[0] && gameState.checkpoints[0].rpx) {
+        targetCamX = gameState.checkpoints[0].worldEdgeX - 260;
+        targetCamY = 0;
+      }
       gameState.cameraX += (targetCamX - gameState.cameraX) * Math.min(1, dt * 8);
       gameState.cameraY += (targetCamY - gameState.cameraY) * Math.min(1, dt * 6);
     }
@@ -3728,7 +3758,7 @@
 
     function drawRider(screenX, screenGroundY, rotation = 0) {
       const r = gameState.rider;
-      const targetH = Math.max(82, Math.min(126, viewH * 0.2));
+      const targetH = Math.max(82, Math.min(126, REAL_H * 0.2));
 
       let img = sprites.idle;
       if (r.pose === 'run') {
@@ -3897,7 +3927,8 @@
       ctx.restore();
     }
 
-    function drawLabelPill(lx, ly, txt, align = 'center', borderCol = '#fbbf24') {
+    function drawLabelPill(lx, ly, txt, align = 'center', borderCol = '#fbbf24') { ctx.save(); ctx.translate(lx, ly); ctx.scale(1 / ZOOM, 1 / ZOOM); drawLabelPill0(0, 0, txt, align, borderCol); ctx.restore(); }
+    function drawLabelPill0(lx, ly, txt, align = 'center', borderCol = '#fbbf24') {
       ctx.font = '700 13px "Chakra Petch", sans-serif';
       const tw = ctx.measureText(txt).width + 18;
       const cx = align === 'left' ? lx + tw / 2 : lx;
@@ -3983,8 +4014,10 @@
 
       if (cp.type === 'circular_v') {
         const cx = cp.rideCenterX - camX;
-        const cy = baseGroundY - camY - 62;
-        const rPx = 86;
+        const FS = sprites.carouselFrame ? 6.2 * pxPerM() / sprites.carouselFrame.height : 1;
+        const FH = sprites.carouselFrame ? sprites.carouselFrame.height * FS : 120;
+        const cy = baseGroundY - camY + 6 - FH * 0.135;
+        const rPx = (cp.rpx || 86) * 0.86;
         ctx.save();
         ctx.setLineDash([6, 5]);
         ctx.lineWidth = 2.5;
@@ -4001,7 +4034,7 @@
         ctx.fill();
 
         drawLabelPill(cx + rPx * 0.5, cy - 18, `r = ${cp.r} m`);
-        drawLabelPill(cx, cy - 118, `T = ${cp.T} s`, 'center', '#38bdf8');
+        drawLabelPill(cx, cy - FH * 0.9, `T = ${cp.T} s`, 'center', '#38bdf8');
         ctx.restore();
         return;
       }
@@ -4152,89 +4185,95 @@
     }
 
     function drawCarouselRide(cp, camX, camY, baseGroundY) {
-      if (!cp || !sprites.carouselFrame) return;
+      // ม้าหมุนขนาดจริง: รัศมีตามโจทย์ (1 m = ความสูงไรเดอร์/1.6) ความสูงทั้งหลังราว 6.2 m
+      const F = sprites.carouselFrame;
+      if (!cp || !F) return;
+      const PXM = pxPerM();
+      const R = cp.rpx || cp.r * PXM;
       const cx = cp.rideCenterX - camX;
-      if (cx < -260 || cx > viewW + 260) return;
+      if (cx + R * 1.3 < -60 || cx - R * 1.3 > viewW + 60) return;
       const gy = baseGroundY - camY;
 
       const isSim = gameState.cpIndex === 0 && gameState.cpPhase === 'simulating' && gameState.sim.mode === 'circular_v';
-      const angle = isSim ? gameState.sim.rideAngle : gameState.time * 0.9;
+      const W0 = Math.max(1.0, 2 * Math.PI / (cp.T || 6));
+      const angle = isSim ? gameState.sim.rideAngle : gameState.time * W0;
 
-      const fw = 210;
-      const fh = (sprites.carouselFrame.height / sprites.carouselFrame.width) * fw;
-      const rx = fw * 0.40;
-      const ry = fh * 0.05;
+      const nw = F.width, nh = F.height;
+      const s = 6.2 * PXM / nh;
+      const ROOF = 0.47, COL = 0.795;
+      const y0 = gy + 6 - nh * s;
+      const Wp = Math.max(nw * s, 2 * R * 1.12);
+      const Wr = Math.max(nw * s, 2 * R * 1.16);
+      const Wc = nw * s;
+      const rx = R * 0.86;
+      const ry = nh * s * 0.06;
+      const deckY = y0 + nh * s * 0.865;
+      const roofY = y0 + nh * s * 0.45;
 
-      const N_HORSE = 6;
-      const roofY = gy - fh + 6 + fh * 0.44;   // ใต้ชายคา
-      const deckY = gy - fh + 6 + fh * 0.86;   // พื้นม้าหมุน (กึ่งกลางวงรี)
-      const horseList = Array.from({ length: N_HORSE }, (_, idx) => {
-        const a = angle + idx * (Math.PI * 2 / N_HORSE);
-        const depth = Math.cos(a); // -1 back, +1 front
+      const N = Math.max(6, Math.min(14, Math.round(2 * Math.PI * rx / (PXM * 2.4))));
+      const horses = Array.from({ length: N }, (_, idx) => {
+        const a = angle + idx * (Math.PI * 2 / N);
+        const depth = Math.cos(a);
         const xPos = cx + Math.sin(a) * rx;
         const baseY = deckY - depth * ry;
         const topY = roofY - depth * ry * 0.6;
-        const bob = Math.sin(gameState.time * 2.2 + idx * 1.7) * 6;
-        const yPos = baseY - (baseY - topY) * 0.18 + bob;
+        const bob = Math.sin(gameState.time * 2.2 + idx * 1.7) * PXM * 0.08;
+        const yPos = baseY - (baseY - topY) * 0.2 + bob;
         return { idx, a, depth, xPos, yPos, baseY, topY };
       });
-      function renderPole(h) {
-        const k = 0.75 + 0.25 * ((h.depth + 1) * 0.5);
+
+      function pole(h, k) {
         ctx.save();
         ctx.lineCap = 'round';
-        ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 6 * k;
+        ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 7 * k;
         ctx.beginPath(); ctx.moveTo(h.xPos, h.topY); ctx.lineTo(h.xPos, h.baseY); ctx.stroke();
-        ctx.strokeStyle = '#f5c542'; ctx.lineWidth = 3.4 * k;
+        ctx.strokeStyle = '#f5c542'; ctx.lineWidth = 4 * k;
         ctx.beginPath(); ctx.moveTo(h.xPos, h.topY); ctx.lineTo(h.xPos, h.baseY); ctx.stroke();
         ctx.restore();
       }
 
       function renderHorse(h) {
+        const k = 0.82 + 0.18 * ((h.depth + 1) * 0.5);
+        pole(h, k);
         if (!sprites.carouselHorse) return;
-        renderPole(h);
-        const hw = 70 * (0.8 + 0.2 * ((h.depth + 1) * 0.5));
+        const hw = 1.9 * PXM * k;
         const hh = (sprites.carouselHorse.height / sprites.carouselHorse.width) * hw;
+        const dir = Math.cos(h.a) >= 0 ? 1 : -1;
         ctx.save();
         ctx.translate(h.xPos, h.yPos);
-        // Flip horse smoothly depending on orbit travel direction
-        const dir = Math.cos(h.a) >= 0 ? 1 : -1;
         ctx.scale(dir, 1);
-        ctx.globalAlpha = h.depth < 0 ? 0.92 : 1;
+        if (h.depth < 0) ctx.filter = 'brightness(0.86)';
         ctx.drawImage(sprites.carouselHorse, -hw * 0.52, -hh * 0.62, hw, hh);
         ctx.restore();
 
-        // Draw mounted rider on Horse 0 during simulation!
         if (h.idx === 0 && isSim && gameState.sim.riderOnRide) {
-          drawRider(h.xPos, h.yPos - hh * 0.12);
-          // Tangential speed arrow v
+          // ไรเดอร์นั่งคร่อมหลังม้า (ขาทับลำตัวม้า)
+          ctx.save();
+          ctx.translate(h.xPos - dir * hw * 0.04, h.yPos + hh * 0.06);
+          ctx.scale(0.82, 0.82);
+          drawRider(0, 0);
+          ctx.restore();
           ctx.save();
           ctx.strokeStyle = '#fde047';
           ctx.fillStyle = '#fde047';
-          ctx.lineWidth = 3;
-          const arrowDir = dir;
+          ctx.lineWidth = 4;
           const ax1 = h.xPos;
-          const ay1 = h.yPos - hh - 16;
-          const ax2 = ax1 + arrowDir * 52;
-          ctx.beginPath();
-          ctx.moveTo(ax1, ay1);
-          ctx.lineTo(ax2, ay1);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(ax2, ay1);
-          ctx.lineTo(ax2 - arrowDir * 10, ay1 - 6);
-          ctx.lineTo(ax2 - arrowDir * 10, ay1 + 6);
-          ctx.closePath();
-          ctx.fill();
+          const ay1 = h.yPos - hh * 0.62 - PXM * 1.4;
+          const ax2 = ax1 + dir * PXM * 0.9;
+          ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax2, ay1); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ax2, ay1); ctx.lineTo(ax2 - dir * 12, ay1 - 7); ctx.lineTo(ax2 - dir * 12, ay1 + 7); ctx.closePath(); ctx.fill();
           ctx.restore();
         }
       }
 
-      // Back horses
-      horseList.filter((h) => h.depth < 0).forEach(renderHorse);
-      // Carousel frame
-      ctx.drawImage(sprites.carouselFrame, cx - fw / 2, gy - fh + 6, fw, fh);
-      // Front horses
-      horseList.filter((h) => h.depth >= 0).forEach(renderHorse);
+      // ม้าด้านหลัง → พื้นม้าหมุน → เสากลาง → ม้าด้านหน้า → หลังคา
+      horses.filter((h) => h.depth < 0).forEach(renderHorse);
+      ctx.drawImage(F, 0, nh * COL, nw, nh * (1 - COL), cx - Wp / 2, y0 + nh * COL * s, Wp, nh * (1 - COL) * s);
+      ctx.drawImage(F, 0, nh * ROOF - 2, nw, nh * (COL - ROOF) + 4, cx - Wc / 2, y0 + (nh * ROOF - 2) * s, Wc, (nh * (COL - ROOF) + 4) * s);
+      horses.filter((h) => h.depth >= 0).sort((a, b) => a.depth - b.depth).forEach(renderHorse);
+      const stretch = Wr / (nw * s);
+      const rh = nh * ROOF * s * (1 + 0.15 * Math.min(2, stretch - 1));
+      ctx.drawImage(F, 0, 0, nw, nh * ROOF, cx - Wr / 2, y0 + nh * ROOF * s - rh, Wr, rh);
     }
 
     function drawSpinningRide(cp, camX, camY, baseGroundY) {
@@ -4479,7 +4518,7 @@
 
     function render() {
       ctx.save();
-      ctx.scale(dpr, dpr);
+      ctx.scale(dpr * ZOOM, dpr * ZOOM);
 
       let shakeX = 0;
       let shakeY = 0;
@@ -4953,6 +4992,7 @@
       const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
       lastTs = ts;
 
+      applyZoom(dt);
       updateGame(dt);
       render();
       requestAnimationFrame(frameLoop);

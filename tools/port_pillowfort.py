@@ -45,6 +45,28 @@ wrap = '\n'.join(f'    function generateLevel{n}Checkpoints() {{ return GEN2.mak
 lines[s:e + 1] = [wrap]
 html = '\n'.join(lines)
 gen_tpl = open(os.path.join(HERE, 'gen2.tpl.js'), encoding='utf-8').read()
+OLD_P = """        { r: 4, T: 8, v: 3.14 },
+        { r: 5, T: 10, v: 3.14 },
+        { r: 5, T: 5, v: 6.28 },
+        { r: 6, T: 6, v: 6.28 },
+        { r: 6, T: 4, v: 9.42 },
+        { r: 9, T: 6, v: 9.42 },
+        { r: 10, T: 5, v: 12.56 },
+        { r: 12, T: 6, v: 12.56 },
+        { r: 10, T: 4, v: 15.7 },
+        { r: 15, T: 6, v: 15.7 },"""
+NEW_P = """        { r: 3, T: 6, v: 3.14 },
+        { r: 4, T: 8, v: 3.14 },
+        { r: 5, T: 10, v: 3.14 },
+        { r: 6, T: 12, v: 3.14 },
+        { r: 8, T: 16, v: 3.14 },
+        { r: 3, T: 4, v: 4.71 },
+        { r: 6, T: 8, v: 4.71 },
+        { r: 4, T: 16, v: 1.57 },
+        { r: 5, T: 8, v: 3.925 },
+        { r: 8, T: 10, v: 5.024 },"""
+assert block.count(OLD_P) == 1, 'carousel presets changed'
+block = block.replace(OLD_P, NEW_P)  # ม้าหมุนขนาดจริง รัศมี 3–8 m หมุนรอบละ 4–16 s
 gen_js = gen_tpl.replace('/*BLOCK*/', block.replace('return arr[Math.floor(Math.random() * arr.length)];', 'return __pick(arr);'))
 
 # 3) เซฟแยกตามนักเรียน
@@ -62,45 +84,89 @@ rep("      const earnedStars = Math.max(1, gameState.hearts);",
 rep("    boot();\n  })();", "    window.__RUNNER = { get saveData() { return saveData; }, get gameState() { return gameState; }, persistSave: persistSave, renderMapCards: renderMapCards, updateHud: updateHud, startLevel: startLevel };\n    boot();\n  })();")
 
 
-# 4c) ม้าหมุนให้สมดุล: ม้า 6 ตัวรอบวง มีเสาทองจากหลังคาถึงพื้น ม้าอยู่กลางเสาและขึ้นลงเบาๆ
-OLD_CAR = """      const horseAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
-      const horseList = horseAngles.map((offset, idx) => {
-        const a = angle + offset;
-        const depth = Math.cos(a); // -1 back, +1 front
-        const xPos = cx + Math.sin(a) * rx;
-        const bob = Math.sin(a * 2 + idx) * 5;
-        const yPos = gy - 26 - depth * ry + bob;
-        return { idx, a, depth, xPos, yPos };
-      });"""
-NEW_CAR = """      const N_HORSE = 6;
-      const roofY = gy - fh + 6 + fh * 0.44;   // ใต้ชายคา
-      const deckY = gy - fh + 6 + fh * 0.86;   // พื้นม้าหมุน (กึ่งกลางวงรี)
-      const horseList = Array.from({ length: N_HORSE }, (_, idx) => {
-        const a = angle + idx * (Math.PI * 2 / N_HORSE);
-        const depth = Math.cos(a); // -1 back, +1 front
-        const xPos = cx + Math.sin(a) * rx;
-        const baseY = deckY - depth * ry;
-        const topY = roofY - depth * ry * 0.6;
-        const bob = Math.sin(gameState.time * 2.2 + idx * 1.7) * 6;
-        const yPos = baseY - (baseY - topY) * 0.18 + bob;
-        return { idx, a, depth, xPos, yPos, baseY, topY };
-      });
-      function renderPole(h) {
-        const k = 0.75 + 0.25 * ((h.depth + 1) * 0.5);
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 6 * k;
-        ctx.beginPath(); ctx.moveTo(h.xPos, h.topY); ctx.lineTo(h.xPos, h.baseY); ctx.stroke();
-        ctx.strokeStyle = '#f5c542'; ctx.lineWidth = 3.4 * k;
-        ctx.beginPath(); ctx.moveTo(h.xPos, h.topY); ctx.lineTo(h.xPos, h.baseY); ctx.stroke();
-        ctx.restore();
-      }"""
-rep(OLD_CAR, NEW_CAR)
-rep("      const rx = 84;\n      const ry = 10;", "      const rx = fw * 0.40;\n      const ry = fh * 0.05;")
-rep("        const hw = 64 * (0.86 + 0.14 * ((h.depth + 1) * 0.5));", "        renderPole(h);\n        const hw = 70 * (0.8 + 0.2 * ((h.depth + 1) * 0.5));")
-rep("        ctx.drawImage(sprites.carouselHorse, -hw / 2, -hh, hw, hh);\n        ctx.restore();\n\n        // Draw mounted rider",
-    "        ctx.globalAlpha = h.depth < 0 ? 0.92 : 1;\n        ctx.drawImage(sprites.carouselHorse, -hw * 0.52, -hh * 0.62, hw, hh);\n        ctx.restore();\n\n        // Draw mounted rider")
-rep("drawRider(h.xPos, h.yPos - hh * 0.34);", "drawRider(h.xPos, h.yPos - hh * 0.12);")
+# 4c) ม้าหมุนขนาดจริง + ซูมกล้องออกเมื่อถึงด่านม้าหมุน
+#   - 1 m = ความสูงไรเดอร์ / 1.6, รัศมีม้าหมุนตามโจทย์จริง, ม้ายาว ~1.9 m ไรเดอร์ขี่พอดี
+#   - หมุนด้วยคาบ T ตามโจทย์, กล้องซูมออกให้เห็นทั้งวง แล้วซูมกลับเมื่อผ่านจุด
+rep("""    function getBaseGroundY() {""", """    let ZOOM = 1, REAL_W = 1280, REAL_H = 720;
+    function pxPerM() { return Math.max(82, Math.min(126, REAL_H * 0.2)) / 1.6; }
+    function zoomTarget() {
+      if (gameState.screen !== 'playing' || gameState.levelId !== 2 || gameState.cpIndex !== 0) return 1;
+      const cp = gameState.checkpoints[0];
+      if (!cp || !cp.rpx || gameState.rider.x < cp.worldEdgeX - 1500) return 1;
+      const need = (cp.rideCenterX + cp.rpx * 1.18 + 60) - (cp.worldEdgeX - 260);
+      const zw = REAL_W * (gameState.cpPhase === 'running' ? 0.95 : 0.6) / need;
+      const zh = REAL_H * 0.58 / (6.6 * pxPerM());
+      return Math.max(0.3, Math.min(1, zw, zh));
+    }
+    function applyZoom(dt) {
+      const t = zoomTarget();
+      ZOOM += (t - ZOOM) * Math.min(1, dt * 2.6);
+      if (Math.abs(t - ZOOM) < 0.002) ZOOM = t;
+      viewW = REAL_W / ZOOM; viewH = REAL_H / ZOOM;
+    }
+    function getBaseGroundY() {""")
+rep("""      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);""", """      REAL_W = window.innerWidth;
+      REAL_H = window.innerHeight;
+      viewW = REAL_W / ZOOM;
+      viewH = REAL_H / ZOOM;
+      canvas.width = Math.round(REAL_W * dpr);
+      canvas.height = Math.round(REAL_H * dpr);""")
+rep("      updateGame(dt);\n      render();", "      applyZoom(dt);\n      updateGame(dt);\n      render();")
+rep("      ctx.scale(dpr, dpr);", "      ctx.scale(dpr * ZOOM, dpr * ZOOM);")
+rep("const targetH = Math.max(82, Math.min(126, viewH * 0.2));", "const targetH = Math.max(82, Math.min(126, REAL_H * 0.2));")
+rep("    function drawLabelPill(lx, ly, txt, align = 'center', borderCol = '#fbbf24') {",
+    "    function drawLabelPill(lx, ly, txt, align = 'center', borderCol = '#fbbf24') { ctx.save(); ctx.translate(lx, ly); ctx.scale(1 / ZOOM, 1 / ZOOM); drawLabelPill0(0, 0, txt, align, borderCol); ctx.restore(); }\n    function drawLabelPill0(lx, ly, txt, align = 'center', borderCol = '#fbbf24') {")
+# โลกด่าน 2: เลื่อนม้าหมุนและช่วงหลังออกไปตามขนาดจริง
+rep("      const cp2 = cps[1];\n      // Continuous canal boardwalk",
+    """      const cp2 = cps[1];
+      const cp1c = cps[0];
+      cp1c.rpx = cp1c.r * pxPerM();
+      const newC = cp1c.worldEdgeX + cp1c.rpx * 1.12 + 120;
+      const L2SHIFT = Math.max(0, Math.round(newC + cp1c.rpx * 1.12 - (cp1c.rideCenterX + 100)));
+      cp1c.rideCenterX = Math.round(newC);
+      cp2.worldEdgeX += L2SHIFT; cp2.rideCenterX += L2SHIFT;
+      // Continuous canal boardwalk""")
+rep("      addCrateAndArc(3180, 0);\n      addSpringRampAndHighArc(3560, 0);", "      addCrateAndArc(3180 + L2SHIFT, 0);\n      addSpringRampAndHighArc(3560 + L2SHIFT, 0);")
+# กล้อง: ช่วงตอบโจทย์ม้าหมุน ให้เห็นไรเดอร์และม้าหมุนทั้งวง
+rep("      gameState.cameraX += (targetCamX - gameState.cameraX) * Math.min(1, dt * 8);",
+    """      if (gameState.levelId === 2 && gameState.cpIndex === 0 && gameState.cpPhase !== 'running' && gameState.checkpoints[0] && gameState.checkpoints[0].rpx) {
+        targetCamX = gameState.checkpoints[0].worldEdgeX - 260;
+        targetCamY = 0;
+      }
+      gameState.cameraX += (targetCamX - gameState.cameraX) * Math.min(1, dt * 8);""")
+# จำลอง: รัศมีจริง คาบจริง
+rep("        s.rideRadius = 86;", "        s.rideRadius = (cp.rpx || 86) * 0.86;")
+rep("""          if (s.elapsed < 0.35) {
+            const p = s.elapsed / 0.35;
+            r.x = s.startX + (s.rideCenterX - s.startX) * p;
+            r.y = -58 * Math.sin(p * Math.PI) - 56 * p;""", """          if (s.elapsed < 0.55) {
+            const p = s.elapsed / 0.55;
+            r.x = s.startX + (s.rideCenterX - s.startX) * p;
+            r.y = -(90 + s.rideRadius * 0.12) * Math.sin(p * Math.PI) - 56 * p;""")
+rep("""            const omega = s.passed
+              ? 3.2
+              : (s.studentVal > cp.answer ? Math.min(7.5, 3.2 * ratio) : Math.max(1.0, 3.2 * ratio));""", """            const W0 = Math.max(1.0, 2 * Math.PI / (cp.T || 6));
+            const omega = s.passed
+              ? W0
+              : (s.studentVal > cp.answer ? Math.min(W0 * 2.4, W0 * ratio) : Math.max(0.4, W0 * ratio));""")
+rep("                r.x = s.rideCenterX + 40 + ft * 210;", "                r.x = s.rideCenterX + s.rideRadius + 20 + ft * 260;")
+rep("              r.x = s.rideCenterX - Math.min(140, ft * 80);", "              r.x = s.rideCenterX - s.rideRadius - 30 - Math.min(140, ft * 80);")
+rep("            if (s.passed) r.x = s.rideCenterX + 145;", "            if (s.passed) r.x = s.rideCenterX + s.rideRadius / 0.86 * 1.12 + 70;")
+rep("              r.x = Math.max(r.x, cp.rideCenterX + 145);", "              r.x = Math.max(r.x, cp.rideCenterX + (cp.rpx || 86) * 1.12 + 70);")
+# ป้าย r, T บนม้าหมุน
+rep("""        const cy = baseGroundY - camY - 62;
+        const rPx = 86;""", """        const FS = sprites.carouselFrame ? 6.2 * pxPerM() / sprites.carouselFrame.height : 1;
+        const FH = sprites.carouselFrame ? sprites.carouselFrame.height * FS : 120;
+        const cy = baseGroundY - camY + 6 - FH * 0.135;
+        const rPx = (cp.rpx || 86) * 0.86;""")
+rep("        drawLabelPill(cx, cy - 118, `T = ${cp.T} s`, 'center', '#38bdf8');", "        drawLabelPill(cx, cy - FH * 0.9, `T = ${cp.T} s`, 'center', '#38bdf8');")
+# วาดม้าหมุนใหม่ทั้งฟังก์ชัน
+i0 = html.index("    function drawCarouselRide(cp, camX, camY, baseGroundY) {")
+i1 = html.index("    function drawSpinningRide(cp, camX, camY, baseGroundY) {")
+html = html[:i0] + open(os.path.join(HERE, 'carousel.js'), encoding='utf-8').read().rstrip() + "\n\n" + html[i1:]
 
 # 5) ตอบผิดไม่บอกว่าห่างเท่าไร (บอกแค่ทิศทาง)
 html, n = re.subn(r' \$\{diffAbs\}[^!`]*!', '!', html)

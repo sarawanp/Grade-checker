@@ -167,16 +167,16 @@
     function generateLevel2Checkpoints() {
       // Checkpoint 1: Carousel (ม้าหมุน) -> given r (m) and T (s), find v = 2πr / T (clean answer with π = 3.14)
       const cp1Presets = [
+        { r: 3, T: 6, v: 3.14 },
         { r: 4, T: 8, v: 3.14 },
         { r: 5, T: 10, v: 3.14 },
-        { r: 5, T: 5, v: 6.28 },
-        { r: 6, T: 6, v: 6.28 },
-        { r: 6, T: 4, v: 9.42 },
-        { r: 9, T: 6, v: 9.42 },
-        { r: 10, T: 5, v: 12.56 },
-        { r: 12, T: 6, v: 12.56 },
-        { r: 10, T: 4, v: 15.7 },
-        { r: 15, T: 6, v: 15.7 },
+        { r: 6, T: 12, v: 3.14 },
+        { r: 8, T: 16, v: 3.14 },
+        { r: 3, T: 4, v: 4.71 },
+        { r: 6, T: 8, v: 4.71 },
+        { r: 4, T: 16, v: 1.57 },
+        { r: 5, T: 8, v: 3.925 },
+        { r: 8, T: 10, v: 5.024 },
       ];
       const p1 = pick(cp1Presets);
 
