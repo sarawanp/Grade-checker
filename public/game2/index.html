@@ -1,0 +1,5006 @@
+<!doctype html>
+<html lang="th">
+<head>
+<base href="/game2/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>ฟิสิกส์รันเนอร์ — เกมผจญภัยฟิสิกส์ ม.4</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --font-main: 'Chakra Petch', sans-serif;
+      --purple-border: #6d28d9;
+      --purple-dark: #4c1d95;
+      --cream-bg: #fff5dc;
+      --cream-inner: #fffaf0;
+      --brown-ink: #3e1f0d;
+      --orange-top: #ffb338;
+      --orange-bot: #f97316;
+      --orange-shadow: #c2410c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #22123b;
+      font-family: var(--font-main);
+      color: var(--brown-ink);
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Glossy Pill UI Layer */
+    .ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-bar {
+      position: absolute;
+      top: 12px;
+      left: 84px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .pill {
+      pointer-events: auto;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf5 0%, #ffeec9 100%);
+      border: 3px solid var(--purple-border);
+      box-shadow:
+        0 4px 0 var(--purple-dark),
+        0 6px 14px rgba(24, 9, 48, 0.35),
+        inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--brown-ink);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .pill-btn {
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.1s ease;
+      font-family: var(--font-main);
+    }
+
+    .pill-btn:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active {
+      transform: translateY(2px);
+      box-shadow:
+        0 2px 0 var(--purple-dark),
+        0 3px 6px rgba(24, 9, 48, 0.3),
+        inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .pill-orange {
+      background: linear-gradient(180deg, var(--orange-top) 0%, var(--orange-bot) 100%);
+      border-color: var(--brown-ink);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(62, 31, 13, 0.7);
+      box-shadow:
+        0 4px 0 var(--orange-shadow),
+        0 6px 12px rgba(24, 9, 48, 0.32),
+        inset 0 3px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .pill-orange:active {
+      box-shadow:
+        0 2px 0 var(--orange-shadow),
+        0 3px 6px rgba(24, 9, 48, 0.28);
+    }
+
+    .hud-icon {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .hearts-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .heart-img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .heart-img.lost {
+      opacity: 0.28;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
+    .cp-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 4px;
+    }
+
+    .cp-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--brown-ink);
+      background: #e5d5b5;
+      transition: all 0.25s ease;
+    }
+
+    .cp-dot.active {
+      background: #fbbf24;
+      box-shadow: 0 0 8px #f59e0b;
+      transform: scale(1.15);
+    }
+
+    .cp-dot.done {
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+    }
+
+    /* Checkpoint Question Popup (Right Side) */
+    .question-dock {
+      position: absolute;
+      top: 72px;
+      right: 16px;
+      width: min(390px, calc(100vw - 32px));
+      max-height: calc(100dvh - 88px);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .question-dock.hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(40px);
+      pointer-events: none;
+    }
+
+    .collapse-toggle {
+      pointer-events: auto;
+      padding: 6px 14px;
+      font-size: 13px;
+    }
+
+    .popup-card {
+      pointer-events: auto;
+      width: 100%;
+      max-height: calc(100dvh - 132px);
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffaf0 0%, #ffeec9 100%);
+      border: 5px solid #8b2cf5;
+      border-radius: 26px;
+      padding: 16px 18px;
+      box-shadow:
+        0 0 0 3px var(--brown-ink),
+        0 12px 28px rgba(24, 9, 48, 0.48),
+        inset 0 3px 0 rgba(255, 255, 255, 0.95);
+      transition: max-height 0.25s ease, opacity 0.2s ease, padding 0.2s ease;
+    }
+
+    .question-dock.collapsed .popup-card {
+      display: none;
+    }
+
+    .popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 2px dashed rgba(109, 40, 217, 0.28);
+    }
+
+    .cp-badge {
+      background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--brown-ink);
+    }
+
+    .given-box {
+      background: rgba(255, 255, 255, 0.78);
+      border: 2px solid #e7cfa3;
+      border-radius: 16px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .given-box strong {
+      color: #b45309;
+      font-weight: 700;
+      background: rgba(254, 243, 199, 0.85);
+      padding: 0 5px;
+      border-radius: 6px;
+    }
+
+    .question-text {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      color: var(--brown-ink);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .num-input {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-main);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--brown-ink);
+      background: #fff;
+      border: 3px solid var(--purple-border);
+      border-radius: 16px;
+      padding: 8px 12px;
+      outline: none;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.08);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .num-input:focus {
+      border-color: #f97316;
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
+    }
+
+    .unit-tag {
+      font-weight: 700;
+      font-size: 14px;
+      background: #fde68a;
+      border: 2px solid var(--brown-ink);
+      border-radius: 12px;
+      padding: 8px 10px;
+      white-space: nowrap;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-go {
+      flex: 1.4;
+      min-width: 110px;
+      justify-content: center;
+      font-size: 18px;
+      padding: 10px 16px;
+    }
+
+    .btn-sub {
+      flex: 1;
+      justify-content: center;
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+
+    .info-drawer {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .info-drawer.open {
+      display: block;
+    }
+
+    .formula-drawer {
+      background: #ede9fe;
+      border: 2px solid #7c3aed;
+      color: #2e1065;
+    }
+
+    .hint-drawer {
+      background: #fef3c7;
+      border: 2px solid #d97706;
+      color: #78350f;
+    }
+
+    .feedback-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .feedback-banner.show {
+      display: block;
+    }
+
+    .feedback-banner.ok {
+      background: #dcfce7;
+      border: 2px solid #16a34a;
+      color: #14532d;
+    }
+
+    .feedback-banner.err {
+      background: #fee2e2;
+      border: 2px solid #dc2626;
+      color: #7f1d1d;
+    }
+
+    .retry-btn {
+      width: 100%;
+      margin-top: 10px;
+      justify-content: center;
+      font-size: 16px;
+      padding: 9px 14px;
+      display: none;
+    }
+
+    .retry-btn.show {
+      display: inline-flex;
+    }
+
+    /* Map Screen Overlay */
+    .map-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 66px 20px 18px;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .map-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .map-hero {
+      text-align: center;
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(255, 250, 240, 0.94) 0%, rgba(255, 236, 198, 0.94) 100%);
+      border: 4px solid var(--purple-border);
+      border-radius: 26px;
+      padding: 12px 26px;
+      box-shadow: 0 0 0 3px var(--brown-ink), 0 10px 24px rgba(24, 9, 48, 0.4);
+    }
+
+    .map-title {
+      margin: 0;
+      font-size: clamp(24px, 3.6vw, 38px);
+      font-weight: 700;
+      color: var(--brown-ink);
+      letter-spacing: 0.5px;
+    }
+
+    .map-subtitle {
+      margin: 4px 0 0;
+      font-size: clamp(13px, 1.5vw, 16px);
+      color: #6d28d9;
+      font-weight: 700;
+    }
+
+    .cards-grid {
+      pointer-events: auto;
+      width: min(1080px, 100%);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .level-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 24px;
+      padding: 14px 14px 14px;
+      border: 4px solid var(--brown-ink);
+      box-shadow:
+        0 6px 0 rgba(62, 31, 13, 0.85),
+        0 12px 24px rgba(20, 8, 40, 0.42),
+        inset 0 3px 0 rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+      text-align: center;
+      min-height: 210px;
+    }
+
+    .level-card.theme-1 { background: linear-gradient(180deg, #ffe3b8 0%, #ffb480 100%); }
+    .level-card.theme-2 { background: linear-gradient(180deg, #cffafe 0%, #7dd3fc 100%); }
+    .level-card.theme-3 { background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%); }
+    .level-card.theme-4 { background: linear-gradient(180deg, #f3e8ff 0%, #d8b4fe 100%); }
+
+    .level-card:hover:not(.locked) {
+      transform: translateY(-4px);
+      filter: brightness(1.03);
+    }
+
+    .level-card:active:not(.locked) {
+      transform: translateY(2px);
+    }
+
+    .level-card.locked {
+      filter: saturate(0.45) brightness(0.84);
+      cursor: not-allowed;
+    }
+
+    .card-num {
+      display: inline-block;
+      align-self: center;
+      background: var(--purple-border);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 999px;
+      border: 2px solid var(--brown-ink);
+      margin-bottom: 6px;
+    }
+
+    .card-icon {
+      font-size: 36px;
+      line-height: 1.1;
+      margin: 4px 0;
+    }
+
+    .card-name {
+      font-size: clamp(16px, 1.7vw, 20px);
+      font-weight: 700;
+      color: var(--brown-ink);
+      margin: 2px 0;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+
+    .card-topic {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #4c1d95;
+      opacity: 0.9;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .card-stars {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 4px 0 10px;
+    }
+
+    .card-star-img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+    }
+
+    .card-star-img.empty {
+      opacity: 0.35;
+      filter: grayscale(1);
+    }
+
+    .card-cta {
+      width: 100%;
+      justify-content: center;
+      font-size: 15px;
+      padding: 8px 12px;
+    }
+
+    .map-footer-tip {
+      pointer-events: auto;
+      font-size: 14px;
+      padding: 7px 18px;
+    }
+
+    /* Victory / Restart Modal */
+    .center-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(24, 9, 48, 0.55);
+      padding: 16px;
+    }
+
+    .center-modal.show {
+      display: flex;
+    }
+
+    .modal-box {
+      width: min(440px, 100%);
+      background: linear-gradient(180deg, #fffaf0 0%, #ffeec9 100%);
+      border: 5px solid #8b2cf5;
+      border-radius: 30px;
+      padding: 22px 24px;
+      text-align: center;
+      box-shadow: 0 0 0 3px var(--brown-ink), 0 16px 40px rgba(15, 5, 35, 0.6);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: clamp(21px, 2.3vw, 25px);
+      font-weight: 700;
+      color: var(--brown-ink);
+    }
+
+    .modal-stars {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 10px 0 12px;
+    }
+
+    .modal-stars img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+
+    .modal-stars img.empty {
+      opacity: 0.35;
+      filter: grayscale(1);
+    }
+
+    .modal-desc {
+      font-size: 15px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Bottom-Left Touch Jump Button (visible only while running) */
+    .jump-btn {
+      position: absolute;
+      left: 22px;
+      bottom: 22px;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      pointer-events: auto;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-main);
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(62, 31, 13, 0.78);
+      background: radial-gradient(circle at 35% 30%, rgba(255, 196, 86, 0.68) 0%, rgba(249, 115, 22, 0.52) 100%);
+      border: 4px solid rgba(255, 245, 220, 0.76);
+      box-shadow:
+        0 6px 18px rgba(24, 9, 48, 0.32),
+        inset 0 3px 6px rgba(255, 255, 255, 0.42);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, opacity 0.2s ease, background 0.12s ease;
+    }
+
+    .jump-btn:active {
+      transform: scale(0.93);
+      background: radial-gradient(circle at 35% 30%, rgba(255, 196, 86, 0.88) 0%, rgba(249, 115, 22, 0.78) 100%);
+    }
+
+    .jump-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    /* Portrait Rotation Overlay */
+    .rotate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: linear-gradient(180deg, #2a184a 0%, #6d28d9 100%);
+      color: #fff;
+    }
+
+    .rotate-icon {
+      font-size: 58px;
+      margin-bottom: 14px;
+      animation: tiltPhone 1.6s ease-in-out infinite;
+    }
+
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+
+    @media (orientation: portrait) and (max-width: 760px) {
+      .rotate-overlay {
+        display: flex;
+      }
+    }
+
+    /* Toast notification */
+    .toast {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Compact responsive adjustments for short mobile landscape & ~820px width */
+    @media (max-width: 900px) {
+      .cards-grid {
+        gap: 10px;
+      }
+      .level-card {
+        padding: 10px 8px;
+        min-height: 175px;
+      }
+      .pill {
+        padding: 5px 10px;
+        font-size: 13px;
+        gap: 5px;
+      }
+      .hud-icon, .heart-img {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    @media (max-height: 480px) {
+      .hud-bar { top: 8px; }
+      .jump-btn { width: 92px; height: 92px; left: 16px; bottom: 14px; font-size: 17px; }
+      .map-screen { padding: 52px 14px 10px; }
+      .map-hero { padding: 7px 18px; }
+      .map-title { font-size: 20px; }
+      .map-subtitle { font-size: 12px; }
+      .level-card { min-height: 148px; padding: 8px; border-radius: 18px; }
+      .card-icon { font-size: 26px; margin: 2px 0; }
+      .card-name { font-size: 14px; }
+      .card-topic { font-size: 11px; margin-bottom: 4px; }
+      .card-star-img { width: 20px; height: 20px; }
+      .question-dock { top: 54px; max-height: calc(100dvh - 62px); width: min(350px, calc(100vw - 24px)); }
+      .popup-card { padding: 11px 13px; max-height: calc(100dvh - 102px); }
+      .given-box { padding: 7px 9px; font-size: 12.5px; margin-bottom: 7px; }
+      .question-text { font-size: 13.5px; margin-bottom: 8px; }
+      .num-input { font-size: 17px; padding: 6px 10px; }
+    }
+  </style>
+<script src="/gas-shim.js"></script>
+<script src="gen2.js"></script>
+<script src="gc-bridge.js"></script>
+<link rel="stylesheet" href="gc-bridge.css">
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Persistent Top HUD -->
+    <div class="ui-layer">
+      <div class="hud-bar">
+        <div class="hud-group">
+          <button id="btn-map" class="pill pill-btn" type="button" title="กลับแผนที่">🗺️ แผนที่</button>
+          <div id="hud-level-pill" class="pill">
+            <span id="hud-level-name">แผนที่ด่าน</span>
+            <span id="hud-cp-dots" class="cp-dots" style="display:none;">
+              <span class="cp-dot" id="cp-dot-1" title="จุดตรวจที่ 1"></span>
+              <span class="cp-dot" id="cp-dot-2" title="จุดตรวจที่ 2"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div id="hud-hearts-pill" class="pill" style="display:none;">
+            <span class="hearts-wrap">
+              <img id="heart-1" class="heart-img" src="assets/sprites/items/heart.png" alt="หัวใจ">
+              <img id="heart-2" class="heart-img" src="assets/sprites/items/heart.png" alt="หัวใจ">
+              <img id="heart-3" class="heart-img" src="assets/sprites/items/heart.png" alt="หัวใจ">
+            </span>
+          </div>
+          <div class="pill" title="เหรียญสะสม">
+            <img class="hud-icon" src="assets/sprites/items/coin_0.png" alt="เหรียญ">
+            <span id="hud-coins">0</span>
+          </div>
+          <button id="btn-mute" class="pill pill-btn" type="button" aria-label="เปิดปิดเสียง">🔊</button>
+          <button id="btn-fullscreen" class="pill pill-btn" type="button">⛶ เต็มจอ</button>
+        </div>
+      </div>
+
+      <!-- Right-side Collapsible Checkpoint Question Popup -->
+      <div id="question-dock" class="question-dock hidden">
+        <button id="btn-toggle-popup" class="pill pill-btn collapse-toggle" type="button">🔽 ย่อโจทย์</button>
+        <div class="popup-card">
+          <div class="popup-header">
+            <span id="cp-badge" class="cp-badge">จุดตรวจที่ 1 / 2</span>
+            <span id="popup-const" style="font-size:13px;font-weight:700;color:#6d28d9;">g = 10 m/s²</span>
+          </div>
+          <div id="given-box" class="given-box"></div>
+          <div id="question-text" class="question-text"></div>
+
+          <div class="input-row">
+            <input id="answer-input" class="num-input" type="number" step="any" inputmode="decimal" placeholder="ใส่คำตอบ...">
+            <span id="unit-tag" class="unit-tag">m/s</span>
+          </div>
+
+          <div class="action-row">
+            <button id="btn-submit" class="pill pill-btn pill-orange btn-go" type="button">🚀 ลุย!</button>
+            <button id="btn-hint" class="pill pill-btn btn-sub" type="button">💡 คำใบ้ (2 เหรียญ)</button>
+            <button id="btn-formula" class="pill pill-btn btn-sub" type="button">📐 สูตร</button>
+          </div>
+
+          <div id="feedback-banner" class="feedback-banner"></div>
+          <button id="btn-retry" class="pill pill-btn pill-orange retry-btn" type="button">🔄 ลองคำนวณอีกครั้ง</button>
+
+          <div id="formula-drawer" class="info-drawer formula-drawer"></div>
+
+          <div id="hint-drawer" class="info-drawer hint-drawer"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-left Round Semi-transparent Jump Button (visible only while running) -->
+      <button id="btn-jump" class="jump-btn hidden" type="button" aria-label="กระโดด">กระโดด</button>
+    </div>
+
+    <!-- Map Screen -->
+    <div id="map-screen" class="map-screen">
+      <div class="map-hero">
+        <h1 class="map-title">⚡ ฟิสิกส์รันเนอร์ ⚡</h1>
+        <p class="map-subtitle">ตะลุยโจทย์ฟิสิกส์ ม.4 • เลือกด่านเพื่อเริ่มส่งของ!</p>
+      </div>
+
+      <div id="cards-grid" class="cards-grid"></div>
+
+      <div class="pill map-footer-tip">
+        <span>🎮 แตะหน้าจอ หรือ กด <strong>Spacebar</strong> เพื่อกระโดดข้ามลังไม้เก็บเหรียญ</span>
+      </div>
+    </div>
+
+    <!-- Level Complete / Restart Modal -->
+    <div id="center-modal" class="center-modal">
+      <div class="modal-box">
+        <h2 id="modal-title" class="modal-title">ผ่านด่านแล้ว!</h2>
+        <div id="modal-stars" class="modal-stars">
+          <img id="mstar-1" src="assets/sprites/items/star_1.png" alt="ดาว 1">
+          <img id="mstar-2" src="assets/sprites/items/star_1.png" alt="ดาว 2">
+          <img id="mstar-3" src="assets/sprites/items/star_1.png" alt="ดาว 3">
+        </div>
+        <div id="modal-desc" class="modal-desc"></div>
+        <div class="modal-actions">
+          <button id="btn-modal-replay" class="pill pill-btn pill-orange" type="button">🔁 เล่นอีกครั้ง</button>
+          <button id="btn-modal-map" class="pill pill-btn" type="button">🗺️ กลับหน้าแผนที่</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="pill toast"></div>
+
+    <!-- Portrait Phone Warning -->
+    <div class="rotate-overlay">
+      <div class="rotate-icon">📱</div>
+      <h2 style="margin:0 0 8px;font-size:24px;">กรุณาหมุนหน้าจอ</h2>
+      <p style="margin:0;font-size:15px;opacity:0.9;">เล่นเกมในแนวนอนเพื่อมุมมองที่ดีที่สุด</p>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. SAFE STORAGE ADAPTER (localStorage + window.pillowfort.storage)
+    // =========================================================================
+    const STORAGE_KEY = 'physics_runner_v2_' + GC.saveId();
+    const DEFAULT_SAVE = {
+      stars: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      unlocked: [1],
+      totalCoins: 4, // start with 4 coins so students can test hints right away
+      muted: false,
+    };
+
+    const memStore = new Map();
+
+    function readLocalStorageSync() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return memStore.get(STORAGE_KEY) || null;
+      }
+    }
+
+    function writeLocalStorageSync(data) {
+      memStore.set(STORAGE_KEY, data);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (_) {
+        // Sandboxed iframe fallback
+      }
+    }
+
+    function normalizeSave(raw) {
+      if (!raw || typeof raw !== 'object') return structuredClone(DEFAULT_SAVE);
+      const stars = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      if (raw.stars && typeof raw.stars === 'object') {
+        for (const k of [1, 2, 3, 4]) {
+          const v = Number(raw.stars[k]);
+          stars[k] = Number.isFinite(v) ? Math.max(0, Math.min(3, Math.floor(v))) : 0;
+        }
+      }
+      const unlocked = Array.isArray(raw.unlocked)
+        ? [...new Set([1, ...raw.unlocked.map(Number).filter((n) => [1, 2, 3, 4].includes(n))])]
+        : [1];
+      if (stars[1] > 0 && !unlocked.includes(2)) unlocked.push(2);
+      if (stars[2] > 0 && !unlocked.includes(3)) unlocked.push(3);
+      if (stars[3] > 0 && !unlocked.includes(4)) unlocked.push(4);
+      const totalCoins = Number.isFinite(Number(raw.totalCoins))
+        ? Math.max(0, Math.floor(Number(raw.totalCoins)))
+        : DEFAULT_SAVE.totalCoins;
+      return {
+        stars,
+        unlocked,
+        totalCoins,
+        muted: Boolean(raw.muted),
+      };
+    }
+
+    let saveData = normalizeSave(readLocalStorageSync());
+
+    function persistSave() {
+      writeLocalStorageSync(saveData);
+      if (window.pillowfort?.storage?.set) {
+        window.pillowfort.storage.set(STORAGE_KEY, saveData).catch(() => {});
+      }
+    }
+
+    async function hydratePlatformStorage() {
+      if (window.pillowfort?.storage?.get) {
+        try {
+          const remote = await Promise.race([
+            window.pillowfort.storage.get(STORAGE_KEY, null),
+            new Promise((res) => setTimeout(() => res(null), 600)),
+          ]);
+          if (remote && typeof remote === 'object') {
+            saveData = normalizeSave(remote);
+            applyAudioMuteState();
+            updateHud();
+            renderMapCards();
+          }
+        } catch (_) {}
+      }
+    }
+
+    // =========================================================================
+    // 2. PROCEDURAL WEB AUDIO (SFX + SOFT BACKGROUND GROOVE)
+    // =========================================================================
+    let audioCtx = null;
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freqStart, freqEnd, dur, type = 'sine', vol = 0.14, delay = 0) {
+      if (saveData.muted || !audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    const sfx = {
+      jump() {
+        ensureAudio();
+        playTone(280, 620, 0.16, 'triangle', 0.15);
+      },
+      spring() {
+        ensureAudio();
+        playTone(240, 880, 0.24, 'sine', 0.16, 0);
+        playTone(480, 1180, 0.2, 'triangle', 0.11, 0.05);
+      },
+      land() {
+        ensureAudio();
+        playTone(150, 75, 0.08, 'sine', 0.11);
+      },
+      coin() {
+        ensureAudio();
+        playTone(987.77, 987.77, 0.07, 'sine', 0.12, 0);
+        playTone(1318.51, 1318.51, 0.16, 'sine', 0.13, 0.055);
+      },
+      hit() {
+        ensureAudio();
+        playTone(160, 58, 0.18, 'sawtooth', 0.14);
+      },
+      correct() {
+        ensureAudio();
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          playTone(f, f, 0.16, 'triangle', 0.14, i * 0.07);
+        });
+      },
+      wrong() {
+        ensureAudio();
+        playTone(340, 210, 0.22, 'sawtooth', 0.11, 0);
+        playTone(210, 130, 0.26, 'sawtooth', 0.11, 0.18);
+      },
+      win() {
+        ensureAudio();
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+          playTone(f, f, 0.24, 'triangle', 0.15, i * 0.09);
+        });
+      },
+    };
+
+    function startBgmLoop() {
+      if (bgmTimer) return;
+      const notes = [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 392.0];
+      bgmTimer = setInterval(() => {
+        if (saveData.muted || !audioCtx || audioCtx.state !== 'running') return;
+        if (gameState.screen !== 'playing' || gameState.paused) return;
+        const f = notes[bgmStep % notes.length];
+        playTone(f, f, 0.18, 'sine', 0.025);
+        bgmStep++;
+      }, 260);
+    }
+
+    function applyAudioMuteState() {
+      const btn = document.getElementById('btn-mute');
+      if (btn) btn.textContent = saveData.muted ? '🔇' : '🔊';
+    }
+
+    // =========================================================================
+    // 3. ASSET LOADING & PRE-BAKED PARALLAX LAYERS
+    // =========================================================================
+    const ASSET_PATHS = {
+      run: [0, 1, 2, 3, 4, 5].map((i) => `assets/sprites/rider/run_${i}.png`),
+      jump: [0, 1, 2, 3].map((i) => `assets/sprites/rider/jump_${i}.png`),
+      land: [0, 1].map((i) => `assets/sprites/rider/land_${i}.png`),
+      cheer: 'assets/sprites/rider/cheer.png',
+      oops: 'assets/sprites/rider/oops.png',
+      think: 'assets/sprites/rider/think.png',
+      idle: 'assets/sprites/rider/idle.png',
+      swing: 'assets/sprites/rider/swing.png',
+      coins: [0, 1, 2, 3].map((i) => `assets/sprites/items/coin_${i}.png`),
+      heart: 'assets/sprites/items/heart.png',
+      stars: ['assets/sprites/items/star_1.png'],
+      crate: 'assets/sprites/items/crate.png',
+      airbag: 'assets/sprites/items/airbag.png',
+      landingPad: 'assets/sprites/items/landing_pad.png',
+      springRamp: 'assets/sprites/items/spring_ramp.png',
+      buildings: [1, 2, 3, 4, 5, 6].map((i) => `assets/sprites/buildings/building_${i}.png`),
+      groundTile: 'assets/sprites/ground/ground_tile.png',
+      parkGroundTile: 'assets/sprites/ground/park_ground_tile.png',
+      jungleGroundTile: 'assets/sprites/ground/jungle_ground_tile.png',
+      factoryGroundTile: 'assets/sprites/ground/factory_ground_tile.png',
+      parkProps: [
+        'assets/sprites/park/ferris_wheel.png',
+        'assets/sprites/park/circus_tent.png',
+        'assets/sprites/park/roller_coaster.png',
+        'assets/sprites/park/ticket_booth.png',
+        'assets/sprites/park/game_stall.png',
+      ],
+      jungleProps: [
+        'assets/sprites/jungle/jungle_tree_1.png',
+        'assets/sprites/jungle/jungle_tree_2.png',
+        'assets/sprites/jungle/jungle_ruin.png',
+      ],
+      factoryProps: [
+        'assets/sprites/factory/factory_building_1.png',
+        'assets/sprites/factory/factory_building_2.png',
+        'assets/sprites/factory/factory_pipes.png',
+      ],
+      fallenLog: 'assets/sprites/jungle/fallen_log.png',
+      vineAnchor: 'assets/sprites/jungle/vine_anchor.png',
+      factoryCrate: 'assets/sprites/factory/factory_crate.png',
+      carouselFrame: 'assets/sprites/park/carousel_frame.png',
+      carouselHorse: 'assets/sprites/park/carousel_horse.png',
+      spinTower: 'assets/sprites/park/spin_ride_tower.png',
+      spinChair: 'assets/sprites/park/spin_ride_chair.png',
+    };
+
+    const sprites = {
+      run: [],
+      jump: [],
+      land: [],
+      coins: [],
+      stars: [],
+      buildings: [],
+      parkProps: [],
+      jungleProps: [],
+      factoryProps: [],
+    };
+
+    let farLayerCanvas = null;
+    let midLayerCanvas = null;
+    let bushLayerCanvas = null;
+    let groundShadedTile = null;
+    let parkFarLayerCanvas = null;
+    let parkMidLayerCanvas = null;
+    let parkGroundShadedTile = null;
+    let jungleFarLayerCanvas = null;
+    let jungleMidLayerCanvas = null;
+    let jungleGroundShadedTile = null;
+    let jungleBushLayerCanvas = null;
+    let factoryFarLayerCanvas = null;
+    let factoryMidLayerCanvas = null;
+    let factoryGroundShadedTile = null;
+    let factoryBushLayerCanvas = null;
+
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function loadAllAssets() {
+      const tasks = [];
+      ASSET_PATHS.run.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.run[i] = im))));
+      ASSET_PATHS.jump.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.jump[i] = im))));
+      ASSET_PATHS.land.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.land[i] = im))));
+      ASSET_PATHS.coins.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.coins[i] = im))));
+      ASSET_PATHS.stars.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.stars[i] = im))));
+      ASSET_PATHS.buildings.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.buildings[i] = im))));
+      ASSET_PATHS.parkProps.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.parkProps[i] = im))));
+      ASSET_PATHS.jungleProps.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.jungleProps[i] = im))));
+      ASSET_PATHS.factoryProps.forEach((p, i) => tasks.push(loadImage(p).then((im) => (sprites.factoryProps[i] = im))));
+
+      for (const key of [
+        'cheer', 'oops', 'think', 'idle', 'swing', 'heart', 'crate', 'airbag', 'landingPad',
+        'springRamp', 'groundTile', 'parkGroundTile', 'jungleGroundTile', 'factoryGroundTile',
+        'fallenLog', 'vineAnchor', 'factoryCrate',
+        'carouselFrame', 'carouselHorse', 'spinTower', 'spinChair',
+      ]) {
+        tasks.push(loadImage(ASSET_PATHS[key]).then((im) => (sprites[key] = im)));
+      }
+
+      await Promise.all(tasks);
+      bakeParallaxLayers();
+    }
+
+    function bakeParallaxLayers() {
+      const validBuildings = sprites.buildings.filter(Boolean);
+      if (validBuildings.length > 0) {
+        // 1) Far layer: soft purple-pink silhouettes standing on a continuous far rooftop/street band, blurred ~2px
+        const farW = 1400;
+        const farH = 420;
+        const farBaseBandH = 46;
+        farLayerCanvas = document.createElement('canvas');
+        farLayerCanvas.width = farW;
+        farLayerCanvas.height = farH;
+        const fctx = farLayerCanvas.getContext('2d');
+
+        // Temp canvas to build sharp silhouettes first
+        const farTemp = document.createElement('canvas');
+        farTemp.width = farW;
+        farTemp.height = farH;
+        const ftctx = farTemp.getContext('2d');
+
+        const farSeq = [0, 4, 1, 2, 5, 3, 4, 0, 2, 1];
+        let fx = 0;
+        farSeq.forEach((idx, n) => {
+          const b = validBuildings[idx % validBuildings.length];
+          const sc = 0.34 + (n % 3) * 0.04;
+          const bw = b.width * sc;
+          const bh = b.height * sc;
+          ftctx.drawImage(b, fx, farH - farBaseBandH - bh + 10, bw, bh);
+          fx += bw + 14;
+        });
+        // Continuous low far-rooftop skyline base so every far building stands solidly on it
+        ftctx.fillStyle = '#000';
+        ftctx.fillRect(0, farH - farBaseBandH, farW, farBaseBandH + 4);
+        // Subtle varied distant low-rise rooftops along the street band
+        for (let rx = 0; rx < farW; rx += 64) {
+          const rh = 10 + ((rx * 17) % 18);
+          ftctx.fillRect(rx, farH - farBaseBandH - rh, 56, rh + 2);
+        }
+
+        // Tint to soft purple-pink silhouette using source-in
+        ftctx.globalCompositeOperation = 'source-in';
+        const silGrad = ftctx.createLinearGradient(0, 40, 0, farH);
+        silGrad.addColorStop(0, 'rgba(130, 74, 146, 0.58)');
+        silGrad.addColorStop(0.75, 'rgba(176, 106, 152, 0.68)');
+        silGrad.addColorStop(1, 'rgba(148, 88, 134, 0.82)');
+        ftctx.fillStyle = silGrad;
+        ftctx.fillRect(0, 0, farW, farH);
+        ftctx.globalCompositeOperation = 'source-over';
+
+        fctx.filter = 'blur(2.2px)';
+        fctx.drawImage(farTemp, 0, 0);
+        fctx.filter = 'none';
+
+        // 2) Mid layer: ~50% desaturated, tinted toward sunset sky, blurred 1px, lower contrast
+        const midW = 1600;
+        const midH = 460;
+        midLayerCanvas = document.createElement('canvas');
+        midLayerCanvas.width = midW;
+        midLayerCanvas.height = midH;
+        const mctx = midLayerCanvas.getContext('2d');
+
+        const midTemp = document.createElement('canvas');
+        midTemp.width = midW;
+        midTemp.height = midH;
+        const mtctx = midTemp.getContext('2d');
+
+        const midSeq = [1, 3, 4, 0, 5, 2, 1, 4];
+        let mx = 0;
+        midSeq.forEach((idx, n) => {
+          const b = validBuildings[idx % validBuildings.length];
+          const sc = 0.58 + (n % 2) * 0.06;
+          const bw = b.width * sc;
+          const bh = b.height * sc;
+          mtctx.drawImage(b, mx, midH - bh, bw, bh);
+          mx += bw + 18;
+        });
+
+        // Apply desaturation (~50%), lower contrast, and 1px blur
+        mctx.save();
+        mctx.filter = 'saturate(0.5) contrast(0.84) brightness(1.02) blur(1px)';
+        mctx.drawImage(midTemp, 0, 0);
+        mctx.restore();
+
+        // Tint gently toward sunset rose-peach sky using source-atop
+        mctx.save();
+        mctx.globalCompositeOperation = 'source-atop';
+        const skyTint = mctx.createLinearGradient(0, 0, 0, midH);
+        skyTint.addColorStop(0, 'rgba(182, 118, 168, 0.34)');
+        skyTint.addColorStop(1, 'rgba(220, 152, 158, 0.44)');
+        mctx.fillStyle = skyTint;
+        mctx.fillRect(0, 0, midW, midH);
+        mctx.restore();
+      }
+
+      // Level 2 Amusement Park Parallax Layers
+      // parkProps: [0]=ferris_wheel, [1]=circus_tent, [2]=roller_coaster, [3]=ticket_booth, [4]=game_stall
+      const validPark = sprites.parkProps.filter(Boolean);
+      if (validPark.length >= 3) {
+        // Far layer (0.15): desaturated/blurred silhouettes of Ferris wheel, roller coaster, circus tents
+        const pFarW = 1560;
+        const pFarH = 440;
+        const pFarBaseH = 44;
+        parkFarLayerCanvas = document.createElement('canvas');
+        parkFarLayerCanvas.width = pFarW;
+        parkFarLayerCanvas.height = pFarH;
+        const pfctx = parkFarLayerCanvas.getContext('2d');
+
+        const pFarTemp = document.createElement('canvas');
+        pFarTemp.width = pFarW;
+        pFarTemp.height = pFarH;
+        const pft = pFarTemp.getContext('2d');
+
+        // Sequence of far silhouettes: Ferris wheel, coaster, tent, Ferris wheel, tent, coaster
+        const farItems = [
+          { idx: 0, sc: 0.68, gap: 26 },
+          { idx: 2, sc: 0.62, gap: 24 },
+          { idx: 1, sc: 0.52, gap: 32 },
+          { idx: 0, sc: 0.56, gap: 26 },
+          { idx: 1, sc: 0.56, gap: 22 },
+          { idx: 2, sc: 0.58, gap: 30 },
+        ];
+        let pfx = 12;
+        for (const item of farItems) {
+          const img = sprites.parkProps[item.idx] || validPark[0];
+          const bw = img.width * item.sc;
+          const bh = img.height * item.sc;
+          pft.drawImage(img, pfx, pFarH - pFarBaseH - bh + 8, bw, bh);
+          pfx += bw + item.gap;
+        }
+        // Continuous far park skyline base
+        pft.fillStyle = '#000';
+        pft.fillRect(0, pFarH - pFarBaseH, pFarW, pFarBaseH + 4);
+        for (let rx = 0; rx < pFarW; rx += 72) {
+          const rh = 8 + ((rx * 13) % 16);
+          pft.fillRect(rx, pFarH - pFarBaseH - rh, 62, rh + 2);
+        }
+
+        pft.globalCompositeOperation = 'source-in';
+        const pSilGrad = pft.createLinearGradient(0, 30, 0, pFarH);
+        pSilGrad.addColorStop(0, 'rgba(116, 70, 152, 0.56)');
+        pSilGrad.addColorStop(0.75, 'rgba(164, 96, 154, 0.68)');
+        pSilGrad.addColorStop(1, 'rgba(136, 78, 138, 0.84)');
+        pft.fillStyle = pSilGrad;
+        pft.fillRect(0, 0, pFarW, pFarH);
+        pft.globalCompositeOperation = 'source-over';
+
+        pfctx.filter = 'blur(2.2px)';
+        pfctx.drawImage(pFarTemp, 0, 0);
+        pfctx.filter = 'none';
+
+        // Mid layer (0.4): desaturated, slightly blurred (~1px) booths/rides grounded on continuous horizon band
+        const pMidW = 1720;
+        const pMidH = 460;
+        parkMidLayerCanvas = document.createElement('canvas');
+        parkMidLayerCanvas.width = pMidW;
+        parkMidLayerCanvas.height = pMidH;
+        const pmctx = parkMidLayerCanvas.getContext('2d');
+
+        const pMidTemp = document.createElement('canvas');
+        pMidTemp.width = pMidW;
+        pMidTemp.height = pMidH;
+        const pmt = pMidTemp.getContext('2d');
+
+        const midItems = [
+          { idx: 3, sc: 0.72, gap: 22 }, // ticket_booth
+          { idx: 1, sc: 0.78, gap: 24 }, // circus_tent
+          { idx: 4, sc: 0.68, gap: 20 }, // game_stall
+          { idx: 0, sc: 0.86, gap: 24 }, // ferris_wheel
+          { idx: 3, sc: 0.70, gap: 22 }, // ticket_booth
+          { idx: 2, sc: 0.82, gap: 24 }, // roller_coaster
+          { idx: 4, sc: 0.70, gap: 22 }, // game_stall
+        ];
+        let pmx = 14;
+        for (const item of midItems) {
+          const img = sprites.parkProps[item.idx] || validPark[0];
+          const bw = img.width * item.sc;
+          const bh = img.height * item.sc;
+          // Ground flush onto pMidH
+          pmt.drawImage(img, pmx, pMidH - bh + 2, bw, bh);
+          pmx += bw + item.gap;
+        }
+
+        pmctx.save();
+        pmctx.filter = 'saturate(0.52) contrast(0.86) brightness(1.02) blur(1px)';
+        pmctx.drawImage(pMidTemp, 0, 0);
+        pmctx.restore();
+
+        pmctx.save();
+        pmctx.globalCompositeOperation = 'source-atop';
+        const pSkyTint = pmctx.createLinearGradient(0, 0, 0, pMidH);
+        pSkyTint.addColorStop(0, 'rgba(176, 114, 174, 0.30)');
+        pSkyTint.addColorStop(1, 'rgba(222, 148, 162, 0.42)');
+        pmctx.fillStyle = pSkyTint;
+        pmctx.fillRect(0, 0, pMidW, pMidH);
+        pmctx.restore();
+      }
+
+      // 3) Ground shaded tiles: darken gradually top->bottom + bright top edge highlight
+      if (sprites.groundTile) {
+        const g = sprites.groundTile;
+        groundShadedTile = document.createElement('canvas');
+        groundShadedTile.width = g.width;
+        groundShadedTile.height = g.height;
+        const gctx = groundShadedTile.getContext('2d');
+        gctx.drawImage(g, 0, 0);
+
+        const darkGrad = gctx.createLinearGradient(0, 0, 0, g.height);
+        darkGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        darkGrad.addColorStop(0.25, 'rgba(28, 10, 28, 0.08)');
+        darkGrad.addColorStop(1, 'rgba(24, 8, 30, 0.52)');
+        gctx.fillStyle = darkGrad;
+        gctx.fillRect(0, 0, g.width, g.height);
+
+        gctx.fillStyle = 'rgba(255, 250, 215, 0.85)';
+        gctx.fillRect(0, 0, g.width, 3);
+        gctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        gctx.fillRect(0, 3, g.width, 2);
+      }
+
+      if (sprites.parkGroundTile) {
+        const pg = sprites.parkGroundTile;
+        parkGroundShadedTile = document.createElement('canvas');
+        parkGroundShadedTile.width = pg.width;
+        parkGroundShadedTile.height = pg.height;
+        const pgctx = parkGroundShadedTile.getContext('2d');
+        pgctx.drawImage(pg, 0, 0);
+
+        const pDarkGrad = pgctx.createLinearGradient(0, 0, 0, pg.height);
+        pDarkGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        pDarkGrad.addColorStop(0.35, 'rgba(30, 12, 34, 0.08)');
+        pDarkGrad.addColorStop(1, 'rgba(20, 8, 30, 0.42)');
+        pgctx.fillStyle = pDarkGrad;
+        pgctx.fillRect(0, 0, pg.width, pg.height);
+
+        pgctx.fillStyle = 'rgba(255, 248, 210, 0.86)';
+        pgctx.fillRect(0, 0, pg.width, 3);
+        pgctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        pgctx.fillRect(0, 3, pg.width, 2);
+      }
+
+      // Level 3 Jungle Parallax Layers
+      // jungleProps: [0]=jungle_tree_1, [1]=jungle_tree_2, [2]=jungle_ruin
+      const validJungle = sprites.jungleProps.filter(Boolean);
+      if (validJungle.length >= 2) {
+        // Far layer (0.15): misty jungle canopy & distant hills (soft desaturated purple-green/blue silhouettes)
+        const jFarW = 1560;
+        const jFarH = 440;
+        const jFarBaseH = 62;
+        jungleFarLayerCanvas = document.createElement('canvas');
+        jungleFarLayerCanvas.width = jFarW;
+        jungleFarLayerCanvas.height = jFarH;
+        const jfctx = jungleFarLayerCanvas.getContext('2d');
+
+        const jFarTemp = document.createElement('canvas');
+        jFarTemp.width = jFarW;
+        jFarTemp.height = jFarH;
+        const jft = jFarTemp.getContext('2d');
+
+        // Rolling distant jungle hills ridge
+        jft.fillStyle = '#000';
+        jft.beginPath();
+        jft.moveTo(0, jFarH);
+        for (let hx = 0; hx <= jFarW; hx += 40) {
+          const hy = jFarH - jFarBaseH - 36 - Math.sin((hx / jFarW) * Math.PI * 6) * 24 - Math.cos((hx / jFarW) * Math.PI * 10) * 12;
+          jft.lineTo(hx, hy);
+        }
+        jft.lineTo(jFarW, jFarH);
+        jft.closePath();
+        jft.fill();
+
+        const jFarItems = [
+          { idx: 0, sc: 0.62, gap: 18 },
+          { idx: 1, sc: 0.60, gap: 20 },
+          { idx: 0, sc: 0.54, gap: 22 },
+          { idx: 2, sc: 0.52, gap: 24 },
+          { idx: 1, sc: 0.64, gap: 16 },
+          { idx: 0, sc: 0.58, gap: 20 },
+          { idx: 1, sc: 0.52, gap: 22 },
+        ];
+        let jfx = 8;
+        for (const item of jFarItems) {
+          const img = sprites.jungleProps[item.idx] || validJungle[0];
+          const bw = img.width * item.sc;
+          const bh = img.height * item.sc;
+          jft.drawImage(img, jfx, jFarH - jFarBaseH - bh - 10, bw, bh);
+          jfx += bw + item.gap;
+        }
+
+        jft.globalCompositeOperation = 'source-in';
+        const jSilGrad = jft.createLinearGradient(0, 30, 0, jFarH);
+        jSilGrad.addColorStop(0, 'rgba(90, 94, 134, 0.56)');
+        jSilGrad.addColorStop(0.65, 'rgba(84, 122, 128, 0.72)');
+        jSilGrad.addColorStop(1, 'rgba(64, 96, 106, 0.88)');
+        jft.fillStyle = jSilGrad;
+        jft.fillRect(0, 0, jFarW, jFarH);
+        jft.globalCompositeOperation = 'source-over';
+
+        jfctx.filter = 'blur(2.2px)';
+        jfctx.drawImage(jFarTemp, 0, 0);
+        jfctx.filter = 'none';
+
+        // Mid layer (0.4): desaturated, slightly blurred jungle trees, ruins, and hanging vines
+        const jMidW = 1720;
+        const jMidH = 460;
+        jungleMidLayerCanvas = document.createElement('canvas');
+        jungleMidLayerCanvas.width = jMidW;
+        jungleMidLayerCanvas.height = jMidH;
+        const jmctx = jungleMidLayerCanvas.getContext('2d');
+
+        const jMidTemp = document.createElement('canvas');
+        jMidTemp.width = jMidW;
+        jMidTemp.height = jMidH;
+        const jmt = jMidTemp.getContext('2d');
+
+        const jMidItems = [
+          { idx: 0, sc: 0.92, gap: -14 },
+          { idx: 1, sc: 0.88, gap: 10 },
+          { idx: 2, sc: 0.76, gap: 14 },
+          { idx: 0, sc: 0.84, gap: -10 },
+          { idx: 1, sc: 0.95, gap: 8 },
+          { idx: 0, sc: 0.88, gap: 12 },
+        ];
+        let jmx = 6;
+        for (const item of jMidItems) {
+          const img = sprites.jungleProps[item.idx] || validJungle[0];
+          const bw = img.width * item.sc;
+          const bh = img.height * item.sc;
+          jmt.drawImage(img, jmx, jMidH - bh + 4, bw, bh);
+          jmx += bw + item.gap;
+        }
+        // Extra hanging jungle vines draped along the upper canopy of mid-layer
+        jmt.strokeStyle = '#2d5a3b';
+        jmt.lineWidth = 4;
+        for (let vx = 40; vx < jMidW; vx += 145) {
+          const span = 110 + (vx % 45);
+          const sag = 34 + (vx % 28);
+          jmt.beginPath();
+          jmt.moveTo(vx, 0);
+          jmt.quadraticCurveTo(vx + span * 0.5, sag + 42, vx + span, 0);
+          jmt.stroke();
+          // Vertical dangling vine tendril
+          jmt.beginPath();
+          jmt.moveTo(vx + span * 0.45, sag * 0.5 + 16);
+          jmt.quadraticCurveTo(vx + span * 0.45 + 8, sag + 54, vx + span * 0.45 - 4, sag + 88);
+          jmt.stroke();
+        }
+
+        jmctx.save();
+        jmctx.filter = 'saturate(0.52) contrast(0.85) brightness(1.0) blur(1px)';
+        jmctx.drawImage(jMidTemp, 0, 0);
+        jmctx.restore();
+
+        jmctx.save();
+        jmctx.globalCompositeOperation = 'source-atop';
+        const jSkyTint = jmctx.createLinearGradient(0, 0, 0, jMidH);
+        jSkyTint.addColorStop(0, 'rgba(118, 166, 152, 0.28)');
+        jSkyTint.addColorStop(1, 'rgba(174, 202, 162, 0.38)');
+        jmctx.fillStyle = jSkyTint;
+        jmctx.fillRect(0, 0, jMidW, jMidH);
+        jmctx.restore();
+      }
+
+      if (sprites.jungleGroundTile) {
+        const jg = sprites.jungleGroundTile;
+        jungleGroundShadedTile = document.createElement('canvas');
+        jungleGroundShadedTile.width = jg.width;
+        jungleGroundShadedTile.height = jg.height;
+        const jgctx = jungleGroundShadedTile.getContext('2d');
+        jgctx.drawImage(jg, 0, 0);
+
+        // Darken gradually top->bottom while keeping grass rim vibrant
+        jgctx.save();
+        jgctx.globalCompositeOperation = 'source-atop';
+        const jDarkGrad = jgctx.createLinearGradient(0, 0, 0, jg.height);
+        jDarkGrad.addColorStop(0, 'rgba(255, 255, 210, 0.14)');
+        jDarkGrad.addColorStop(0.24, 'rgba(0, 0, 0, 0)');
+        jDarkGrad.addColorStop(0.55, 'rgba(18, 10, 8, 0.18)');
+        jDarkGrad.addColorStop(1, 'rgba(14, 8, 6, 0.56)');
+        jgctx.fillStyle = jDarkGrad;
+        jgctx.fillRect(0, 0, jg.width, jg.height);
+        jgctx.restore();
+      }
+
+      // Level 4 Pastel Factory Parallax Layers
+      // factoryProps: [0]=factory_building_1 (warehouse), [1]=factory_building_2 (gear tower), [2]=factory_pipes (conveyor/pipes)
+      const validFactory = sprites.factoryProps.filter(Boolean);
+      if (validFactory.length >= 2) {
+        // Far layer (0.15): silhouettes of factory chimneys, gears, warehouses on continuous horizon band
+        const fFarW = 1560;
+        const fFarH = 440;
+        const fFarBaseH = 48;
+        factoryFarLayerCanvas = document.createElement('canvas');
+        factoryFarLayerCanvas.width = fFarW;
+        factoryFarLayerCanvas.height = fFarH;
+        const ffctx = factoryFarLayerCanvas.getContext('2d');
+
+        const fFarTemp = document.createElement('canvas');
+        fFarTemp.width = fFarW;
+        fFarTemp.height = fFarH;
+        const fft = fFarTemp.getContext('2d');
+
+        const fFarItems = [
+          { idx: 0, sc: 0.62, gap: 24 },
+          { idx: 1, sc: 0.60, gap: 22 },
+          { idx: 2, sc: 0.56, gap: 26 },
+          { idx: 0, sc: 0.54, gap: 22 },
+          { idx: 1, sc: 0.66, gap: 24 },
+          { idx: 2, sc: 0.52, gap: 28 },
+        ];
+        let ffx = 10;
+        for (const item of fFarItems) {
+          const img = sprites.factoryProps[item.idx] || validFactory[0];
+          const bw = img.width * item.sc;
+          const bh = img.height * item.sc;
+          fft.drawImage(img, ffx, fFarH - fFarBaseH - bh + 8, bw, bh);
+          ffx += bw + item.gap;
+        }
+        // Continuous far industrial skyline base + distant chimneys and gear silhouettes
+        fft.fillStyle = '#000';
+        fft.fillRect(0, fFarH - fFarBaseH, fFarW, fFarBaseH + 4);
+        for (let rx = 30; rx < fFarW; rx += 220) {
+          // Tall distant smokestack
+          fft.fillRect(rx, fFarH - fFarBaseH - 145, 22, 148);
+          fft.fillRect(rx - 4, fFarH - fFarBaseH - 150, 30, 8);
+          // Distant gear wheel silhouette
+          const gx = rx + 110;
+          const gy = fFarH - fFarBaseH - 64;
+          fft.beginPath();
+          fft.arc(gx, gy, 34, 0, Math.PI * 2);
+          fft.fill();
+          for (let t = 0; t < 10; t++) {
+            const ang = (t / 10) * Math.PI * 2;
+            fft.save();
+            fft.translate(gx + Math.cos(ang) * 35, gy + Math.sin(ang) * 35);
+            fft.rotate(ang);
+            fft.fillRect(-5, -5, 10, 10);
+            fft.restore();
+          }
+        }
+
+        fft.globalCompositeOperation = 'source-in';
+        const fSilGrad = fft.createLinearGradient(0, 30, 0, fFarH);
+        fSilGrad.addColorStop(0, 'rgba(98, 72, 134, 0.56)');
+        fSilGrad.addColorStop(0.7, 'rgba(148, 98, 150, 0.70)');
+        fSilGrad.addColorStop(1, 'rgba(116, 76, 128, 0.86)');
+        fft.fillStyle = fSilGrad;
+        fft.fillRect(0, 0, fFarW, fFarH);
+        fft.globalCompositeOperation = 'source-over';
+
+        ffctx.filter = 'blur(2.2px)';
+        ffctx.drawImage(fFarTemp, 0, 0);
+        ffctx.filter = 'none';
+
+        // Mid layer (0.4): desaturated pastel factory buildings, pipes, conveyor silhouettes grounded on continuous horizon
+        const fMidW = 1720;
+        const fMidH = 460;
+        factoryMidLayerCanvas = document.createElement('canvas');
+        factoryMidLayerCanvas.width = fMidW;
+        factoryMidLayerCanvas.height = fMidH;
+        const fmctx = factoryMidLayerCanvas.getContext('2d');
+
+        const fMidTemp = document.createElement('canvas');
+        fMidTemp.width = fMidW;
+        fMidTemp.height = fMidH;
+        const fmt = fMidTemp.getContext('2d');
+
+        const fMidItems = [
+          { idx: 0, sc: 0.86, gap: 18 },
+          { idx: 2, sc: 0.78, gap: 16 },
+          { idx: 1, sc: 0.88, gap: 20 },
+          { idx: 0, sc: 0.80, gap: 18 },
+          { idx: 2, sc: 0.84, gap: 18 },
+          { idx: 1, sc: 0.82, gap: 20 },
+        ];
+        let fmx = 12;
+        for (const item of fMidItems) {
+          const img = sprites.factoryProps[item.idx] || validFactory[0];
+          const bw = img.width * item.sc;
+          const bh = img.height * item.sc;
+          fmt.drawImage(img, fmx, fMidH - bh + 2, bw, bh);
+          fmx += bw + item.gap;
+        }
+        // Subtle overhead industrial gantry pipe connecting mid buildings
+        fmt.strokeStyle = '#5c4b75';
+        fmt.lineWidth = 8;
+        fmt.beginPath();
+        fmt.moveTo(0, fMidH - 185);
+        fmt.lineTo(fMidW, fMidH - 185);
+        fmt.stroke();
+
+        fmctx.save();
+        fmctx.filter = 'saturate(0.52) contrast(0.86) brightness(1.02) blur(1px)';
+        fmctx.drawImage(fMidTemp, 0, 0);
+        fmctx.restore();
+
+        fmctx.save();
+        fmctx.globalCompositeOperation = 'source-atop';
+        const fSkyTint = fmctx.createLinearGradient(0, 0, 0, fMidH);
+        fSkyTint.addColorStop(0, 'rgba(154, 114, 174, 0.30)');
+        fSkyTint.addColorStop(1, 'rgba(218, 152, 166, 0.40)');
+        fmctx.fillStyle = fSkyTint;
+        fmctx.fillRect(0, 0, fMidW, fMidH);
+        fmctx.restore();
+      }
+
+      if (sprites.factoryGroundTile) {
+        const fg = sprites.factoryGroundTile;
+        factoryGroundShadedTile = document.createElement('canvas');
+        factoryGroundShadedTile.width = fg.width;
+        factoryGroundShadedTile.height = fg.height;
+        const fgctx = factoryGroundShadedTile.getContext('2d');
+        fgctx.drawImage(fg, 0, 0);
+
+        const fDarkGrad = fgctx.createLinearGradient(0, 0, 0, fg.height);
+        fDarkGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        fDarkGrad.addColorStop(0.35, 'rgba(24, 14, 42, 0.08)');
+        fDarkGrad.addColorStop(1, 'rgba(16, 10, 32, 0.48)');
+        fgctx.fillStyle = fDarkGrad;
+        fgctx.fillRect(0, 0, fg.width, fg.height);
+
+        // Bright top edge metallic highlight
+        fgctx.fillStyle = 'rgba(255, 250, 224, 0.88)';
+        fgctx.fillRect(0, 0, fg.width, 3);
+        fgctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        fgctx.fillRect(0, 3, fg.width, 2);
+      }
+
+      // 4) Foreground occluders: compact dark blurred bush silhouettes along very bottom edge (~50% smaller)
+      const bushW = 900;
+      const bushH = 60;
+      bushLayerCanvas = document.createElement('canvas');
+      bushLayerCanvas.width = bushW;
+      bushLayerCanvas.height = bushH;
+      const bctx = bushLayerCanvas.getContext('2d');
+
+      const bushTemp = document.createElement('canvas');
+      bushTemp.width = bushW;
+      bushTemp.height = bushH;
+      const btctx = bushTemp.getContext('2d');
+      btctx.fillStyle = '#1b0d2c';
+
+      const mounds = [
+        [40, 50, 25], [95, 45, 30], [160, 51, 23],
+        [380, 49, 28], [440, 43, 33], [505, 50, 24],
+        [720, 49, 26], [780, 44, 30], [840, 51, 22],
+      ];
+      for (const [cx, cy, r] of mounds) {
+        for (const ox of [-bushW, 0, bushW]) {
+          btctx.beginPath();
+          btctx.arc(cx + ox, cy, r, 0, Math.PI * 2);
+          btctx.fill();
+        }
+      }
+      btctx.fillRect(0, 48, bushW, 16);
+
+      bctx.filter = 'blur(2.5px)';
+      bctx.globalAlpha = 1;
+      bctx.drawImage(bushTemp, 0, 0);
+      bctx.filter = 'none';
+
+      // Jungle dark-forest blurred foreground bush occluder
+      jungleBushLayerCanvas = document.createElement('canvas');
+      jungleBushLayerCanvas.width = bushW;
+      jungleBushLayerCanvas.height = bushH;
+      const jbctx = jungleBushLayerCanvas.getContext('2d');
+      btctx.clearRect(0, 0, bushW, bushH);
+      btctx.fillStyle = '#0c2419';
+      for (const [cx, cy, r] of mounds) {
+        for (const ox of [-bushW, 0, bushW]) {
+          btctx.beginPath();
+          btctx.arc(cx + ox, cy, r, 0, Math.PI * 2);
+          btctx.fill();
+        }
+      }
+      btctx.fillRect(0, 48, bushW, 16);
+      jbctx.filter = 'blur(2.5px)';
+      jbctx.drawImage(bushTemp, 0, 0);
+      jbctx.filter = 'none';
+
+      // Factory dark industrial pipe/gear silhouette occluder along bottom edge
+      factoryBushLayerCanvas = document.createElement('canvas');
+      factoryBushLayerCanvas.width = bushW;
+      factoryBushLayerCanvas.height = bushH;
+      const fbctx = factoryBushLayerCanvas.getContext('2d');
+      btctx.clearRect(0, 0, bushW, bushH);
+      btctx.fillStyle = '#18102b';
+      const gearMounds = [
+        [65, 52, 26], [135, 48, 22], [390, 50, 29], [460, 46, 24], [740, 50, 27], [815, 47, 22],
+      ];
+      for (const [cx, cy, r] of gearMounds) {
+        for (const ox of [-bushW, 0, bushW]) {
+          btctx.beginPath();
+          btctx.arc(cx + ox, cy, r, 0, Math.PI * 2);
+          btctx.fill();
+          // Subtle gear-like notch blocks
+          btctx.fillRect(cx + ox - r - 3, cy - 6, r * 2 + 6, 12);
+        }
+      }
+      btctx.fillRect(0, 48, bushW, 16);
+      fbctx.filter = 'blur(2.5px)';
+      fbctx.drawImage(bushTemp, 0, 0);
+      fbctx.filter = 'none';
+    }
+
+    // =========================================================================
+    // 4. LEVEL DATA & PHYSICS GENERATORS
+    // =========================================================================
+    const G = 10; // m/s^2 as specified
+    const PI = 3.14;
+
+    const LEVELS_META = [
+      { id: 1, name: '1. ไรเดอร์สายบิน', topic: 'โพรเจกไทล์แนวราบ', icon: '🛵', theme: 'theme-1', ready: true },
+      { id: 2, name: '2. สวนสนุกริมคลอง', topic: 'การเคลื่อนที่วงกลม', icon: '🎠', theme: 'theme-2', ready: true },
+      { id: 3, name: '3. ป่าชิงช้าโหน', topic: 'ลูกตุ้มอย่างง่าย', icon: '🌿', theme: 'theme-3', ready: true },
+      { id: 4, name: '4. โรงงานสปริงเด้ง', topic: 'มวลติดสปริง', icon: '⚙️', theme: 'theme-4', ready: true },
+    ];
+
+    function generateLevel1Checkpoints() { return GEN2.make(1, GC.ctx(1)); }
+    function generateLevel2Checkpoints() { return GEN2.make(2, GC.ctx(2)); }
+    function generateLevel3Checkpoints() { return GEN2.make(3, GC.ctx(3)); }
+    function generateLevel4Checkpoints() { return GEN2.make(4, GC.ctx(4)); }
+
+    // =========================================================================
+    // 5. GAME STATE & WORLD GEOMETRY
+    // =========================================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const gameState = {
+      screen: 'map', // 'map' | 'playing' | 'victory' | 'gameover'
+      levelId: 1,
+      paused: false,
+      hearts: 3,
+      runCoins: 0,
+      checkpoints: [],
+      cpIndex: 0, // 0 or 1
+      cpPhase: 'running', // 'running' | 'question' | 'simulating' | 'result_wait' | 'celebrating'
+      hintUnlocked: [false, false],
+      popupCollapsed: false,
+      time: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      cameraX: 0,
+      cameraY: 0,
+      rider: {
+        x: 160,
+        y: 0,
+        vy: 0,
+        vx: 325,
+        boostTimer: 0,
+        grounded: true,
+        pose: 'run', // 'run'|'jump'|'land'|'think'|'cheer'|'oops'|'idle'
+        animTime: 0,
+        landTimer: 0,
+        hurtTimer: 0,
+        squashX: 1,
+        squashY: 1,
+        groundY: 0,
+      },
+      sim: {
+        active: false,
+        mode: 'projectile',
+        vxMeters: 0,
+        targetXMeters: 0,
+        dropYMeters: 0,
+        pxPerMeterX: 16,
+        pxPerMeterY: 4,
+        elapsed: 0,
+        totalTime: 0,
+        startX: 0,
+        startY: 0,
+        endGroundY: 0,
+        airbagWorldX: 0,
+        padWorldX: 0,
+        rideCenterX: 0,
+        rideAngle: 0,
+        rideRadius: 90,
+        studentVal: 0,
+        riderOnRide: false,
+        flingDone: false,
+        trail: [],
+        passed: false,
+        feedbackText: '',
+      },
+      crates: [],
+      springRamps: [],
+      coins: [],
+      particles: [],
+      confetti: [],
+      floatingTexts: [],
+      segments: [], // ground segments: { x1, x2, yOffset }
+      finishX: 4700,
+    };
+
+    function buildLevel1World() {
+      const cps = generateLevel1Checkpoints();
+      gameState.checkpoints = cps;
+      gameState.cpIndex = 0;
+      gameState.cpPhase = 'running';
+      gameState.hintUnlocked = [false, false];
+      gameState.hearts = 3;
+      gameState.runCoins = 0;
+      gameState.popupCollapsed = false;
+      gameState.shakeTimer = 0;
+
+      const cp1 = cps[0];
+      const cp2 = cps[1];
+
+      const cp1DropPx = cp1.y <= 25 ? 105 : 145;
+      const cp1GapPx = Math.min(440, Math.max(250, cp1.x * 18));
+      const cp1EdgeX = 1850;
+      const seg2StartX = cp1EdgeX + cp1GapPx * 0.68;
+      const cp1PadX = cp1EdgeX + cp1GapPx;
+
+      const cp2EdgeX = cp1PadX + 1250;
+      const cp2DropPx = cp2.y <= 25 ? 115 : 155;
+      const cp2GapPx = Math.min(460, Math.max(260, cp2.targetMetersX * 18));
+      const cp2AirbagX = cp2EdgeX + cp2GapPx;
+      const seg3StartX = cp2EdgeX + cp2GapPx * 0.35;
+
+      cp1.worldEdgeX = cp1EdgeX;
+      cp1.padWorldX = cp1PadX;
+      cp1.dropPx = cp1DropPx;
+      cp1.pxPerMeterX = cp1GapPx / cp1.x;
+      cp1.pxPerMeterY = cp1DropPx / cp1.y;
+
+      cp2.worldEdgeX = cp2EdgeX;
+      cp2.airbagWorldX = cp2AirbagX;
+      cp2.dropPx = cp2DropPx;
+      cp2.pxPerMeterX = cp2GapPx / cp2.targetMetersX;
+      cp2.pxPerMeterY = cp2DropPx / cp2.y;
+
+      gameState.segments = [
+        { x1: -200, x2: cp1EdgeX, yOffset: 0 },
+        { x1: seg2StartX, x2: cp2EdgeX, yOffset: cp1DropPx },
+        { x1: seg3StartX, x2: cp2AirbagX + 900, yOffset: cp1DropPx + cp2DropPx },
+      ];
+      gameState.finishX = cp2AirbagX + 460;
+
+      gameState.rider = {
+        x: 160,
+        y: 0,
+        vy: 0,
+        vx: 325,
+        boostTimer: 0,
+        grounded: true,
+        pose: 'run',
+        animTime: 0,
+        landTimer: 0,
+        hurtTimer: 0,
+        squashX: 1,
+        squashY: 1,
+        groundY: 0,
+      };
+      gameState.cameraX = 0;
+      gameState.cameraY = 0;
+
+      gameState.crates = [];
+      gameState.springRamps = [];
+      gameState.coins = [];
+      gameState.particles = [];
+      gameState.confetti = [];
+      gameState.floatingTexts = [];
+
+      const seg1Crates = [640, 1080, 1480];
+      const seg2Crates = [cp1PadX + 360, cp1PadX + 780];
+
+      function addCrateAndArc(cx, yOffset) {
+        gameState.crates.push({ x: cx, yOffset, hit: false, wobble: 0 });
+        for (let i = -2; i <= 2; i++) {
+          const arcX = cx + i * 44;
+          const t = i / 2;
+          const arcHeight = 138 - t * t * 62;
+          gameState.coins.push({
+            x: arcX,
+            yOffset: yOffset - arcHeight,
+            collected: false,
+            bobPhase: (cx + i) * 0.25,
+          });
+        }
+      }
+
+      seg1Crates.forEach((cx) => addCrateAndArc(cx, 0));
+      seg2Crates.forEach((cx) => addCrateAndArc(cx, cp1DropPx));
+
+      for (let i = 0; i < 4; i++) {
+        gameState.coins.push({
+          x: 340 + i * 52,
+          yOffset: -42,
+          collected: false,
+          bobPhase: i * 0.5,
+        });
+      }
+
+      gameState.sim.active = false;
+      gameState.sim.riderOnRide = false;
+      gameState.sim.trail = [];
+    }
+
+    function buildLevel2World() {
+      const cps = generateLevel2Checkpoints();
+      gameState.checkpoints = cps;
+      gameState.cpIndex = 0;
+      gameState.cpPhase = 'running';
+      gameState.hintUnlocked = [false, false];
+      gameState.hearts = 3;
+      gameState.runCoins = 0;
+      gameState.popupCollapsed = false;
+      gameState.shakeTimer = 0;
+
+      const cp2 = cps[1];
+      // Continuous canal boardwalk pier spanning comfortably past the finish line
+      gameState.segments = [
+        { x1: -200, x2: cp2.rideCenterX + 1800, yOffset: 0 },
+      ];
+      gameState.finishX = cp2.rideCenterX + 540;
+
+      gameState.rider = {
+        x: 160,
+        y: 0,
+        vy: 0,
+        vx: 325,
+        boostTimer: 0,
+        grounded: true,
+        pose: 'run',
+        animTime: 0,
+        landTimer: 0,
+        hurtTimer: 0,
+        squashX: 1,
+        squashY: 1,
+        groundY: 0,
+      };
+      gameState.cameraX = 0;
+      gameState.cameraY = 0;
+
+      gameState.crates = [];
+      gameState.springRamps = [];
+      gameState.coins = [];
+      gameState.particles = [];
+      gameState.confetti = [];
+      gameState.floatingTexts = [];
+
+      function addCrateAndArc(cx, yOffset) {
+        gameState.crates.push({ x: cx, yOffset, hit: false, wobble: 0 });
+        for (let i = -2; i <= 2; i++) {
+          const arcX = cx + i * 44;
+          const t = i / 2;
+          const arcHeight = 138 - t * t * 62;
+          gameState.coins.push({
+            x: arcX,
+            yOffset: yOffset - arcHeight,
+            collected: false,
+            bobPhase: (cx + i) * 0.25,
+          });
+        }
+      }
+
+      function addSpringRampAndHighArc(rx, yOffset) {
+        gameState.springRamps.push({
+          x: rx,
+          yOffset,
+          bounceTimer: 0,
+          triggered: false,
+        });
+        // 7-coin high parabolic arc matching spring launch trajectory (vx=470, vy=-880)
+        for (let i = 0; i < 7; i++) {
+          const frac = (i + 1) / 8; // 0.125 .. 0.875
+          const flightTime = 1.135 * frac;
+          const coinX = rx + 470 * flightTime;
+          const coinY = yOffset - (880 * flightTime - 0.5 * 1550 * flightTime * flightTime) - 34;
+          gameState.coins.push({
+            x: Math.round(coinX),
+            yOffset: Math.round(coinY),
+            collected: false,
+            bobPhase: i * 0.4,
+            fromSpring: true,
+          });
+        }
+      }
+
+      // Lead-in coins
+      for (let i = 0; i < 4; i++) {
+        gameState.coins.push({
+          x: 340 + i * 52,
+          yOffset: -42,
+          collected: false,
+          bobPhase: i * 0.5,
+        });
+      }
+
+      // Section 1 (before Carousel CP1 at 2340)
+      addCrateAndArc(700, 0);
+      addSpringRampAndHighArc(1080, 0);
+      addCrateAndArc(1920, 0);
+
+      // Section 2 (between Carousel CP1 & Spin Ride CP2 at 4380)
+      addCrateAndArc(3180, 0);
+      addSpringRampAndHighArc(3560, 0);
+
+      gameState.sim.active = false;
+      gameState.sim.riderOnRide = false;
+      gameState.sim.rideAngle = 0;
+      gameState.sim.trail = [];
+    }
+
+    function buildLevel3World() {
+      const cps = generateLevel3Checkpoints();
+      gameState.checkpoints = cps;
+      gameState.cpIndex = 0;
+      gameState.cpPhase = 'running';
+      gameState.hintUnlocked = [false, false];
+      gameState.hearts = 3;
+      gameState.runCoins = 0;
+      gameState.popupCollapsed = false;
+      gameState.shakeTimer = 0;
+
+      const cp1 = cps[0];
+      const cp2 = cps[1];
+      const seg2Start = cp1.worldEdgeX + cp1.ravineWidth;
+      const seg3Start = cp2.worldEdgeX + cp2.ravineWidth;
+
+      cp1.padWorldX = seg2Start + 42;
+      cp2.padWorldX = seg3Start + 42;
+
+      gameState.segments = [
+        { x1: -200, x2: cp1.worldEdgeX, yOffset: 0 },
+        { x1: seg2Start, x2: cp2.worldEdgeX, yOffset: 0 },
+        { x1: seg3Start, x2: seg3Start + 1800, yOffset: 0 },
+      ];
+      gameState.finishX = seg3Start + 460;
+
+      gameState.rider = {
+        x: 160,
+        y: 0,
+        vy: 0,
+        vx: 325,
+        boostTimer: 0,
+        grounded: true,
+        pose: 'run',
+        animTime: 0,
+        landTimer: 0,
+        hurtTimer: 0,
+        squashX: 1,
+        squashY: 1,
+        groundY: 0,
+      };
+      gameState.cameraX = 0;
+      gameState.cameraY = 0;
+
+      gameState.crates = [];
+      gameState.springRamps = [];
+      gameState.coins = [];
+      gameState.particles = [];
+      gameState.confetti = [];
+      gameState.floatingTexts = [];
+
+      function addLogAndArc(cx, yOffset) {
+        gameState.crates.push({ x: cx, yOffset, hit: false, wobble: 0, kind: 'log' });
+        for (let i = -2; i <= 2; i++) {
+          const arcX = cx + i * 44;
+          const t = i / 2;
+          const arcHeight = 136 - t * t * 60;
+          gameState.coins.push({
+            x: arcX,
+            yOffset: yOffset - arcHeight,
+            collected: false,
+            bobPhase: (cx + i) * 0.25,
+          });
+        }
+      }
+
+      function addSpringRampAndHighArc(rx, yOffset) {
+        gameState.springRamps.push({
+          x: rx,
+          yOffset,
+          bounceTimer: 0,
+          triggered: false,
+        });
+        for (let i = 0; i < 7; i++) {
+          const frac = (i + 1) / 8;
+          const flightTime = 1.135 * frac;
+          const coinX = rx + 470 * flightTime;
+          const coinY = yOffset - (880 * flightTime - 0.5 * 1550 * flightTime * flightTime) - 34;
+          gameState.coins.push({
+            x: Math.round(coinX),
+            yOffset: Math.round(coinY),
+            collected: false,
+            bobPhase: i * 0.4,
+            fromSpring: true,
+          });
+        }
+      }
+
+      // Lead-in coins
+      for (let i = 0; i < 4; i++) {
+        gameState.coins.push({
+          x: 340 + i * 52,
+          yOffset: -42,
+          collected: false,
+          bobPhase: i * 0.5,
+        });
+      }
+
+      // Section 1 (before Ravine 1 at 2300)
+      addLogAndArc(680, 0);
+      addSpringRampAndHighArc(1060, 0);
+      addLogAndArc(1900, 0);
+
+      // Section 2 (between Ravine 1 at 2660 and Ravine 2 at 4460)
+      addLogAndArc(3320, 0);
+      addSpringRampAndHighArc(3660, 0);
+      addLogAndArc(4220, 0);
+
+      gameState.sim.active = false;
+      gameState.sim.riderOnRide = false;
+      gameState.sim.rideAngle = 0;
+      gameState.sim.trail = [];
+    }
+
+    function buildLevel4World() {
+      const cps = generateLevel4Checkpoints();
+      gameState.checkpoints = cps;
+      gameState.cpIndex = 0;
+      gameState.cpPhase = 'running';
+      gameState.hintUnlocked = [false, false];
+      gameState.hearts = 3;
+      gameState.runCoins = 0;
+      gameState.popupCollapsed = false;
+      gameState.shakeTimer = 0;
+
+      const cp1 = cps[0];
+      const cp2 = cps[1];
+      const seg2Start = cp1.worldEdgeX + cp1.pitWidth;
+      const seg3Start = cp2.worldEdgeX + cp2.pitWidth;
+
+      cp1.padWorldX = seg2Start + 44;
+      cp2.padWorldX = seg3Start + 44;
+
+      gameState.segments = [
+        { x1: -200, x2: cp1.worldEdgeX, yOffset: 0 },
+        { x1: seg2Start, x2: cp2.worldEdgeX, yOffset: 0 },
+        { x1: seg3Start, x2: seg3Start + 1800, yOffset: 0 },
+      ];
+      gameState.finishX = seg3Start + 460;
+
+      gameState.rider = {
+        x: 160,
+        y: 0,
+        vy: 0,
+        vx: 325,
+        boostTimer: 0,
+        grounded: true,
+        pose: 'run',
+        animTime: 0,
+        landTimer: 0,
+        hurtTimer: 0,
+        squashX: 1,
+        squashY: 1,
+        groundY: 0,
+      };
+      gameState.cameraX = 0;
+      gameState.cameraY = 0;
+
+      gameState.crates = [];
+      gameState.springRamps = [];
+      gameState.coins = [];
+      gameState.particles = [];
+      gameState.confetti = [];
+      gameState.floatingTexts = [];
+
+      function addFactoryCrateAndArc(cx, yOffset) {
+        gameState.crates.push({ x: cx, yOffset, hit: false, wobble: 0, kind: 'factory_crate' });
+        for (let i = -2; i <= 2; i++) {
+          const arcX = cx + i * 44;
+          const t = i / 2;
+          const arcHeight = 138 - t * t * 62;
+          gameState.coins.push({
+            x: arcX,
+            yOffset: yOffset - arcHeight,
+            collected: false,
+            bobPhase: (cx + i) * 0.25,
+          });
+        }
+      }
+
+      function addSpringRampAndHighArc(rx, yOffset) {
+        gameState.springRamps.push({
+          x: rx,
+          yOffset,
+          bounceTimer: 0,
+          triggered: false,
+        });
+        for (let i = 0; i < 7; i++) {
+          const frac = (i + 1) / 8;
+          const flightTime = 1.135 * frac;
+          const coinX = rx + 470 * flightTime;
+          const coinY = yOffset - (880 * flightTime - 0.5 * 1550 * flightTime * flightTime) - 34;
+          gameState.coins.push({
+            x: Math.round(coinX),
+            yOffset: Math.round(coinY),
+            collected: false,
+            bobPhase: i * 0.4,
+            fromSpring: true,
+          });
+        }
+      }
+
+      // Lead-in coins
+      for (let i = 0; i < 4; i++) {
+        gameState.coins.push({
+          x: 340 + i * 52,
+          yOffset: -42,
+          collected: false,
+          bobPhase: i * 0.5,
+        });
+      }
+
+      // Section 1 (before Giant Spring Pit 1 at 2300)
+      addFactoryCrateAndArc(680, 0);
+      addSpringRampAndHighArc(1060, 0);
+      addFactoryCrateAndArc(1900, 0);
+
+      // Section 2 (between Giant Spring Pit 1 at 2660 and Pit 2 at 4460)
+      addFactoryCrateAndArc(3320, 0);
+      addSpringRampAndHighArc(3660, 0);
+      addFactoryCrateAndArc(4220, 0);
+
+      gameState.sim.active = false;
+      gameState.sim.riderOnRide = false;
+      gameState.sim.rideAngle = 0;
+      gameState.sim.springDispY = 0;
+      gameState.sim.trail = [];
+    }
+
+    function getGroundOffsetAt(worldX) {
+      for (const s of gameState.segments) {
+        if (worldX >= s.x1 - 12 && worldX <= s.x2 + 12) {
+          return s.yOffset;
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 6. VIEWPORT RESIZE & BASE GROUND POSITION
+    // =========================================================================
+    let viewW = 1280;
+    let viewH = 720;
+    let dpr = 1;
+
+    function getBaseGroundY() {
+      return Math.round(viewH * 0.64);
+    }
+
+    function handleResize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+    }
+    window.addEventListener('resize', handleResize);
+    handleResize();
+
+    // =========================================================================
+    // 7. INPUT HANDLING (TAP / SPACEBAR / FULLSCREEN / UI)
+    // =========================================================================
+    function triggerJump() {
+      ensureAudio();
+      startBgmLoop();
+      if (gameState.screen !== 'playing' || gameState.paused) return;
+      if (gameState.cpPhase !== 'running') return;
+      if (gameState.rider.grounded) {
+        gameState.rider.grounded = false;
+        gameState.rider.vy = -650;
+        gameState.rider.squashX = 0.86;
+        gameState.rider.squashY = 1.16;
+        gameState.rider.pose = 'jump';
+        spawnDust(gameState.rider.x, getBaseGroundY() + gameState.rider.y, 6);
+        sfx.jump();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      triggerJump();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        e.preventDefault();
+        triggerJump();
+      } else if (e.code === 'Enter' && document.activeElement === document.getElementById('answer-input')) {
+        submitCheckpointAnswer();
+      }
+    });
+
+    // =========================================================================
+    // 8. UI REFERENCES & HANDLERS
+    // =========================================================================
+    const mapScreenEl = document.getElementById('map-screen');
+    const cardsGridEl = document.getElementById('cards-grid');
+    const questionDockEl = document.getElementById('question-dock');
+    const btnTogglePopup = document.getElementById('btn-toggle-popup');
+    const hudLevelNameEl = document.getElementById('hud-level-name');
+    const hudCpDotsEl = document.getElementById('hud-cp-dots');
+    const hudHeartsPillEl = document.getElementById('hud-hearts-pill');
+    const hudCoinsEl = document.getElementById('hud-coins');
+    const givenBoxEl = document.getElementById('given-box');
+    const questionTextEl = document.getElementById('question-text');
+    const answerInputEl = document.getElementById('answer-input');
+    const unitTagEl = document.getElementById('unit-tag');
+    const cpBadgeEl = document.getElementById('cp-badge');
+    const popupConstEl = document.getElementById('popup-const');
+    const formulaDrawerEl = document.getElementById('formula-drawer');
+    const hintDrawerEl = document.getElementById('hint-drawer');
+    const feedbackBannerEl = document.getElementById('feedback-banner');
+    const btnRetryEl = document.getElementById('btn-retry');
+    const btnSubmitEl = document.getElementById('btn-submit');
+    const btnHintEl = document.getElementById('btn-hint');
+    const btnFormulaEl = document.getElementById('btn-formula');
+    const centerModalEl = document.getElementById('center-modal');
+    const toastEl = document.getElementById('toast');
+    const btnJumpEl = document.getElementById('btn-jump');
+
+    btnJumpEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerJump();
+    });
+
+    function updateJumpButtonVisibility() {
+      const showJump = gameState.screen === 'playing' && gameState.cpPhase === 'running' && !gameState.paused;
+      btnJumpEl.classList.toggle('hidden', !showJump);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function updateHud() {
+      hudCoinsEl.textContent = String(saveData.totalCoins);
+      updateJumpButtonVisibility();
+
+      if (gameState.screen === 'map') {
+        hudLevelNameEl.textContent = 'แผนที่ด่าน';
+        hudCpDotsEl.style.display = 'none';
+        hudHeartsPillEl.style.display = 'none';
+      } else {
+        const meta = LEVELS_META.find((m) => m.id === gameState.levelId);
+        const cleanTitle = meta ? meta.name.replace(/^\d+\.\s*/, '') : 'ไรเดอร์สายบิน';
+        hudLevelNameEl.textContent = `ด่าน ${gameState.levelId}: ${cleanTitle}`;
+        hudCpDotsEl.style.display = 'inline-flex';
+        hudHeartsPillEl.style.display = 'inline-flex';
+
+        for (let i = 1; i <= 3; i++) {
+          const hEl = document.getElementById(`heart-${i}`);
+          hEl.classList.toggle('lost', i > gameState.hearts);
+        }
+
+        const d1 = document.getElementById('cp-dot-1');
+        const d2 = document.getElementById('cp-dot-2');
+        d1.className = 'cp-dot';
+        d2.className = 'cp-dot';
+        if (gameState.cpIndex === 0) {
+          if (gameState.cpPhase === 'question' || gameState.cpPhase === 'simulating' || gameState.cpPhase === 'result_wait') {
+            d1.classList.add('active');
+          }
+        } else if (gameState.cpIndex === 1) {
+          d1.classList.add('done');
+          if (gameState.cpPhase === 'question' || gameState.cpPhase === 'simulating' || gameState.cpPhase === 'result_wait') {
+            d2.classList.add('active');
+          }
+        } else {
+          d1.classList.add('done');
+          d2.classList.add('done');
+        }
+      }
+    }
+
+    function renderMapCards() {
+      cardsGridEl.innerHTML = '';
+      LEVELS_META.forEach((lv) => {
+        const unlocked = saveData.unlocked.includes(lv.id);
+        const earned = saveData.stars[lv.id] || 0;
+        const card = document.createElement('div');
+        card.className = `level-card ${lv.theme} ${unlocked ? '' : 'locked'}`;
+
+        const starsHtml = [1, 2, 3]
+          .map((s) => {
+            const imgSrc = 'assets/sprites/items/star_1.png';
+            return `<img class="card-star-img ${s <= earned ? '' : 'empty'}" src="${imgSrc}" alt="ดาว ${s}" />`;
+          })
+          .join('');
+
+        let ctaText = '▶ เล่นด่านนี้';
+        if (!unlocked) ctaText = `🔒 ผ่านด่าน ${lv.id - 1} ก่อน`;
+        else if (!lv.ready) ctaText = '🚧 เร็วๆ นี้';
+
+        card.innerHTML = `
+          <div>
+            <span class="card-num">ด่าน ${lv.id}</span>
+            <div class="card-icon">${lv.icon}</div>
+            <div class="card-name">${lv.name.replace(/^\d+\.\s*/, '')}</div>
+            <div class="card-topic">${lv.topic}</div>
+          </div>
+          <div>
+            <div class="card-stars">${starsHtml}</div>
+            <button class="pill pill-btn ${unlocked && lv.ready ? 'pill-orange' : ''} card-cta" type="button">${ctaText}</button>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          ensureAudio();
+          if (!unlocked) {
+            sfx.hit();
+            showToast(`🔒 ต้องผ่านด่าน ${lv.id - 1} ก่อนจึงจะปลดล็อก!`);
+            return;
+          }
+          if (!lv.ready) {
+            sfx.coin();
+            showToast(`🚧 ${lv.name} กำลังก่อสร้าง! เร็วๆ นี้`);
+            return;
+          }
+          startLevel(lv.id);
+        });
+
+        cardsGridEl.appendChild(card);
+      });
+    }
+
+    function showMapScreen() {
+      gameState.screen = 'map';
+      gameState.cpPhase = 'running';
+      gameState.confetti = [];
+      gameState.cameraX = 0;
+      gameState.cameraY = 0;
+      centerModalEl.classList.remove('show');
+      questionDockEl.classList.add('hidden');
+      mapScreenEl.classList.remove('hidden');
+      renderMapCards();
+      updateHud();
+    }
+
+    function startLevel(levelId) {
+      ensureAudio();
+      startBgmLoop();
+      gameState.levelId = levelId;
+      gameState.screen = 'playing';
+      mapScreenEl.classList.add('hidden');
+      centerModalEl.classList.remove('show');
+      questionDockEl.classList.add('hidden');
+      if (levelId === 4) {
+        buildLevel4World();
+      } else if (levelId === 3) {
+        buildLevel3World();
+      } else if (levelId === 2) {
+        buildLevel2World();
+      } else {
+        buildLevel1World();
+      }
+      updateHud();
+    }
+
+    function openCheckpointPopup(idx) {
+      const cp = gameState.checkpoints[idx];
+      gameState.cpPhase = 'question';
+      gameState.popupCollapsed = false;
+      questionDockEl.classList.remove('hidden', 'collapsed');
+      btnTogglePopup.textContent = '🔽 ย่อโจทย์';
+
+      cpBadgeEl.textContent = `จุดตรวจที่ ${idx + 1} / 2`;
+      if (gameState.levelId === 4) {
+        popupConstEl.textContent = 'π = 3.14';
+        formulaDrawerEl.innerHTML =
+          `<strong>📐 สูตรด่าน 4 (การสั่นของมวลติดสปริง):</strong><br>` +
+          `• คาบการสั่น: <strong>T = 2π√(m / k)</strong><br>` +
+          `• หาค่านิจสปริง: <strong>k = m / (T / 2π)²</strong><br>` +
+          `• ค่าคงที่: <strong>π = 3.14</strong>`;
+      } else if (gameState.levelId === 3) {
+        popupConstEl.textContent = 'π = 3.14 • g = 10 m/s²';
+        formulaDrawerEl.innerHTML =
+          `<strong>📐 สูตรด่าน 3 (การแกว่งของลูกตุ้มอย่างง่าย):</strong><br>` +
+          `• คาบการแกว่ง: <strong>T = 2π√(L / g)</strong><br>` +
+          `• หาความยาวเถาวัลย์: <strong>L = g · (T / 2π)²</strong><br>` +
+          `• ค่าคงที่: <strong>π = 3.14</strong>, <strong>g = 10 m/s²</strong>`;
+      } else if (gameState.levelId === 2) {
+        popupConstEl.textContent = 'π = 3.14 • g = 10 m/s²';
+        formulaDrawerEl.innerHTML =
+          `<strong>📐 สูตรด่าน 2 (การเคลื่อนที่วงกลมสม่ำเสมอ):</strong><br>` +
+          `• อัตราเร็วเชิงเส้น: <strong>v = 2πr / T</strong><br>` +
+          `• แรงสู่ศูนย์กลาง: <strong>F = mv² / r</strong><br>` +
+          `• ค่าคงที่: <strong>π = 3.14</strong>, <strong>g = 10 m/s²</strong>`;
+      } else {
+        popupConstEl.textContent = 'g = 10 m/s²';
+        formulaDrawerEl.innerHTML =
+          `<strong>📐 สูตรด่าน 1 (โพรเจกไทล์แนวราบ):</strong><br>` +
+          `• แนวราบ: <strong>x = v<sub>x</sub>t</strong><br>` +
+          `• แนวดิ่ง: <strong>y = v<sub>y1</sub>·t + ½gt²</strong> (โดย <strong>v<sub>y1</sub> = 0</strong> → <strong>y = ½gt²</strong>)<br>` +
+          `• ค่าคงที่: <strong>g = 10 m/s²</strong>`;
+      }
+
+      givenBoxEl.innerHTML = cp.givenHtml;
+      questionTextEl.innerHTML = cp.questionHtml;
+      unitTagEl.textContent = cp.unit;
+      answerInputEl.value = '';
+      answerInputEl.disabled = false;
+      btnSubmitEl.disabled = false;
+
+      formulaDrawerEl.classList.remove('open');
+      hintDrawerEl.innerHTML = cp.hintHtml;
+      hintDrawerEl.classList.toggle('open', gameState.hintUnlocked[idx]);
+      btnHintEl.textContent = gameState.hintUnlocked[idx] ? '💡 ดูคำใบ้' : '💡 คำใบ้ (2 เหรียญ)';
+
+      feedbackBannerEl.className = 'feedback-banner';
+      feedbackBannerEl.innerHTML = '';
+      btnRetryEl.classList.remove('show');
+
+      updateHud();
+      setTimeout(() => answerInputEl.focus(), 120);
+    }
+
+    btnTogglePopup.addEventListener('click', () => {
+      gameState.popupCollapsed = !gameState.popupCollapsed;
+      questionDockEl.classList.toggle('collapsed', gameState.popupCollapsed);
+      btnTogglePopup.textContent = gameState.popupCollapsed ? '🔼 เปิดโจทย์' : '🔽 ย่อโจทย์';
+    });
+
+    btnFormulaEl.addEventListener('click', () => {
+      ensureAudio();
+      formulaDrawerEl.classList.toggle('open');
+    });
+
+    btnHintEl.addEventListener('click', () => {
+      ensureAudio();
+      const idx = gameState.cpIndex;
+      if (gameState.hintUnlocked[idx]) {
+        hintDrawerEl.classList.toggle('open');
+        return;
+      }
+      if (saveData.totalCoins < 2) {
+        sfx.hit();
+        showToast('เหรียญไม่พอ! ต้องใช้ 2 เหรียญเพื่อเปิดคำใบ้');
+        return;
+      }
+      saveData.totalCoins -= 2;
+      gameState.hintUnlocked[idx] = true;
+      persistSave();
+      updateHud();
+      sfx.coin();
+      hintDrawerEl.classList.add('open');
+      btnHintEl.textContent = '💡 ดูคำใบ้';
+    });
+
+    function submitCheckpointAnswer() {
+      ensureAudio();
+      if (gameState.cpPhase !== 'question') return;
+      const val = parseFloat(answerInputEl.value);
+      if (!Number.isFinite(val) || val <= 0) {
+        sfx.hit();
+        feedbackBannerEl.className = 'feedback-banner show err';
+        feedbackBannerEl.innerHTML = 'กรุณาใส่ตัวเลขที่มากกว่า 0 นะครับ!';
+        return;
+      }
+
+      const cp = gameState.checkpoints[gameState.cpIndex];
+      const relErr = Math.abs(val - cp.answer) / cp.answer;
+      const isCorrect = relErr <= 0.03;
+      GC.answer(gameState.levelId, gameState.cpIndex, val, cp.answer, isCorrect, isCorrect ? gameState.hearts : gameState.hearts - 1, !!(gameState.hintUnlocked && gameState.hintUnlocked[gameState.cpIndex]));
+
+      answerInputEl.disabled = true;
+      btnSubmitEl.disabled = true;
+      feedbackBannerEl.className = 'feedback-banner';
+      btnRetryEl.classList.remove('show');
+
+      launchCheckpointSimulation(cp, val, isCorrect);
+    }
+
+    btnSubmitEl.addEventListener('click', submitCheckpointAnswer);
+
+    btnRetryEl.addEventListener('click', () => {
+      ensureAudio();
+      const cp = gameState.checkpoints[gameState.cpIndex];
+      gameState.rider.x = cp.worldEdgeX - 24;
+      gameState.rider.y = getGroundOffsetAt(cp.worldEdgeX - 24) || 0;
+      gameState.rider.vy = 0;
+      gameState.rider.boostTimer = 0;
+      gameState.rider.grounded = true;
+      gameState.rider.pose = 'think';
+      gameState.sim.active = false;
+      gameState.sim.riderOnRide = false;
+      gameState.sim.flingDone = false;
+      gameState.sim.trail = [];
+      openCheckpointPopup(gameState.cpIndex);
+    });
+
+    document.getElementById('btn-map').addEventListener('click', () => {
+      ensureAudio();
+      showMapScreen();
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      ensureAudio();
+      saveData.muted = !saveData.muted;
+      persistSave();
+      applyAudioMuteState();
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('btn-fullscreen');
+      btn.textContent = document.fullscreenElement ? '⛶ ย่อจอ' : '⛶ เต็มจอ';
+    });
+
+    document.getElementById('btn-modal-replay').addEventListener('click', () => {
+      startLevel(gameState.levelId);
+    });
+    document.getElementById('btn-modal-map').addEventListener('click', () => {
+      showMapScreen();
+    });
+
+    // =========================================================================
+    // 9. PHYSICS SIMULATION FOR CHECKPOINTS (LEVEL 1 & LEVEL 2)
+    // =========================================================================
+    function launchCheckpointSimulation(cp, studentVal, isCorrect) {
+      gameState.cpPhase = 'simulating';
+      updateJumpButtonVisibility();
+      const r = gameState.rider;
+      const s = gameState.sim;
+
+      s.active = true;
+      s.elapsed = 0;
+      s.trail = [];
+      s.passed = isCorrect;
+      s.startX = r.x;
+      s.startY = r.y;
+      s.studentVal = studentVal;
+      s.riderOnRide = false;
+      s.flingDone = false;
+
+      if (cp.type === 'find_vx' || cp.type === 'find_x') {
+        s.mode = 'projectile';
+        s.dropYMeters = cp.y;
+        s.pxPerMeterX = cp.pxPerMeterX;
+        s.pxPerMeterY = cp.pxPerMeterY;
+
+        if (cp.type === 'find_vx') {
+          s.vxMeters = studentVal;
+          s.targetXMeters = cp.x;
+          s.totalTime = cp.t;
+          s.padWorldX = cp.padWorldX;
+          s.endGroundY = cp.dropPx;
+          const diff = studentVal - cp.answer;
+          const diffAbs = Math.abs(diff).toFixed(2).replace(/\.?0+$/, '');
+          if (isCorrect) {
+            s.feedbackText = `🎉 ยอดเยี่ยม! v<sub>x</sub> = ${cp.answer} m/s ลงแผ่นรองจอดเป๊ะ!`;
+          } else if (diff > 0) {
+            s.feedbackText = `💨 ค่ามากเกินไป! ไรเดอร์พุ่งเลยแผ่นรองจอด`;
+          } else {
+            s.feedbackText = `😅 ค่าน้อยเกินไป! ไรเดอร์พุ่งตกไม่ถึงแผ่นรองจอด`;
+          }
+        } else {
+          s.vxMeters = cp.vx;
+          s.targetXMeters = studentVal;
+          s.totalTime = cp.t;
+          const clampedX = Math.max(40, Math.min(viewW * 0.65, studentVal * cp.pxPerMeterX));
+          s.airbagWorldX = cp.worldEdgeX + clampedX;
+          cp.airbagWorldX = s.airbagWorldX;
+          s.endGroundY = gameState.segments[2].yOffset;
+          const diff = studentVal - cp.answer;
+          const diffAbs = Math.abs(diff).toFixed(2).replace(/\.?0+$/, '');
+          if (isCorrect) {
+            s.feedbackText = `🎉 เยี่ยมมาก! วางเบาะลมที่ระยะ ${cp.answer} m รับตัวนุ่มนวล!`;
+          } else if (diff > 0) {
+            s.feedbackText = `📏 ไกลเกินไป! ไรเดอร์ตกก่อนถึงเบาะลม`;
+          } else {
+            s.feedbackText = `📏 ใกล้เกินไป! ไรเดอร์พุ่งเลยเบาะลม`;
+          }
+        }
+        r.pose = 'jump';
+        r.grounded = false;
+        sfx.jump();
+      } else if (cp.type === 'circular_v') {
+        s.mode = 'circular_v';
+        s.totalTime = 2.3;
+        s.rideCenterX = cp.rideCenterX;
+        s.rideAngle = 0;
+        s.rideRadius = 86;
+        s.endGroundY = 0;
+        const diff = studentVal - cp.answer;
+        const diffAbs = Math.abs(diff).toFixed(2).replace(/\.?0+$/, '');
+        if (isCorrect) {
+          s.feedbackText = `🎉 ยอดเยี่ยม! v = ${cp.answer} m/s กระโดดขึ้นม้าหมุนได้พอดี!`;
+        } else if (diff > 0) {
+          s.feedbackText = `💨 เร็วเกินไป! แรงเหวี่ยงทำให้หลุดจากม้าหมุน`;
+        } else {
+          s.feedbackText = `🐢 ช้าเกินไป! ไล่ความเร็วม้าหมุนไม่ทัน`;
+        }
+        r.pose = 'jump';
+        r.grounded = false;
+        sfx.jump();
+      } else if (cp.type === 'pendulum_T' || cp.type === 'pendulum_L') {
+        s.mode = cp.type;
+        s.totalTime = 2.3;
+        s.rideCenterX = cp.pivotX;
+        s.rideAngle = -0.78;
+        s.rideRadius = cp.ropeLenPx;
+        s.endGroundY = 0;
+        const diff = studentVal - cp.answer;
+        const diffAbs = Math.abs(diff).toFixed(2).replace(/\.?0+$/, '');
+        if (cp.type === 'pendulum_T') {
+          if (isCorrect) {
+            s.feedbackText = `🎉 ยอดเยี่ยม! คาบ T = ${cp.answer} s โหนเถาวัลย์ข้ามเหวได้เป๊ะ!`;
+          } else if (diff < 0) {
+            s.feedbackText = `⚡ คาบ T น้อยเกินไป! แกว่งเร็วเกินจนหลุดเลยฝั่ง`;
+          } else {
+            s.feedbackText = `🐢 คาบ T มากเกินไป! แกว่งช้าเกินจนตกกลางเหว`;
+          }
+        } else {
+          if (isCorrect) {
+            s.feedbackText = `🎉 สุดยอด! ความยาว L = ${cp.answer} m โหนข้ามแม่น้ำได้ปลอดภัย!`;
+          } else if (diff < 0) {
+            s.feedbackText = `📏 เถาวัลย์สั้นเกินไป! โหนไม่ถึงฝั่งตรงข้าม`;
+          } else {
+            s.feedbackText = `📏 เถาวัลย์ยาวเกินไป! ห้อยต่ำเกินจนจุ่มน้ำกลางทาง`;
+          }
+        }
+        r.pose = 'jump';
+        r.grounded = false;
+        sfx.jump();
+      } else if (cp.type === 'spring_T' || cp.type === 'spring_k') {
+        s.mode = cp.type;
+        s.totalTime = 2.4;
+        s.rideCenterX = cp.springCenterX;
+        s.springDispY = 0;
+        s.endGroundY = 0;
+        const diff = studentVal - cp.answer;
+        const diffAbs = Math.abs(diff).toFixed(2).replace(/\.?0+$/, '');
+        if (cp.type === 'spring_T') {
+          if (isCorrect) {
+            s.feedbackText = `🎉 ยอดเยี่ยม! คาบ T = ${cp.answer} s สปริงเด้งส่งตัวข้ามช่องสายพานได้เป๊ะ!`;
+          } else if (diff < 0) {
+            s.feedbackText = `⚡ คาบ T น้อยเกินไป! สปริงสั่นเร็วเกินจนดีดตัวพุ่งเลยแท่น`;
+          } else {
+            s.feedbackText = `🐢 คาบ T มากเกินไป! สปริงสั่นช้าเกินจนไม่มีแรงดีดข้ามฝั่ง`;
+          }
+        } else {
+          if (isCorrect) {
+            s.feedbackText = `🎉 สุดยอด! ค่านิจสปริง k = ${cp.answer} N/m แท่นสปริงเด้งรับจังหวะพอดีเป๊ะ!`;
+          } else if (diff > 0) {
+            s.feedbackText = `💥 ค่านิจสปริง k มากเกินไป! สปริงแข็งเกินจนดีดพุ่งเลยฝั่ง`;
+          } else {
+            s.feedbackText = `🫠 ค่านิจสปริง k น้อยเกินไป! สปริงอ่อนเกินจนยุบติดพื้นไม่เด้งขึ้น`;
+          }
+        }
+        r.pose = 'jump';
+        r.grounded = false;
+        sfx.jump();
+      } else {
+        // circular_f: Spinning Ride
+        s.mode = 'circular_f';
+        s.totalTime = 2.4;
+        s.rideCenterX = cp.rideCenterX;
+        s.rideAngle = 0;
+        s.rideRadius = 108;
+        s.endGroundY = 0;
+        const diff = studentVal - cp.answer;
+        const diffAbs = Math.abs(diff).toFixed(2).replace(/\.?0+$/, '');
+        if (isCorrect) {
+          s.feedbackText = `🎉 สุดยอด! แรงสู่ศูนย์กลาง F = ${cp.answer} N หมุนรอบวงได้อย่างปลอดภัย!`;
+        } else if (diff < 0) {
+          s.feedbackText = `💨 แรงสู่ศูนย์กลางน้อยไป! ตัวหลุดเหวี่ยงออกนอกวง`;
+        } else {
+          s.feedbackText = `💥 แรงสู่ศูนย์กลางมากไป! ถูกดึงเข้าหาแกนกลาง`;
+        }
+        r.pose = 'jump';
+        r.grounded = false;
+        sfx.jump();
+      }
+    }
+
+    function finishCheckpointSimulation() {
+      const s = gameState.sim;
+      const cp = gameState.checkpoints[gameState.cpIndex];
+      const r = gameState.rider;
+      s.active = false;
+      s.riderOnRide = false;
+      s.springDispY = 0;
+
+      if (s.passed) {
+        sfx.correct();
+        r.pose = 'cheer';
+        r.y = s.endGroundY;
+        r.vy = 0;
+        r.grounded = true;
+        spawnSparkles(r.x, getBaseGroundY() + r.y - 35, 16, '#fde047');
+        spawnDust(r.x, getBaseGroundY() + r.y, 10);
+
+        feedbackBannerEl.className = 'feedback-banner show ok';
+        feedbackBannerEl.innerHTML = s.feedbackText;
+        gameState.cpPhase = 'celebrating';
+        updateHud();
+
+        setTimeout(() => {
+          if (gameState.screen !== 'playing') return;
+          questionDockEl.classList.add('hidden');
+          if (gameState.cpIndex === 0) {
+            gameState.cpIndex = 1;
+            gameState.cpPhase = 'running';
+            r.pose = 'run';
+            if (gameState.levelId === 1) {
+              r.x = Math.max(r.x, gameState.segments[1].x1 + 30);
+            } else if (gameState.levelId === 3 || gameState.levelId === 4) {
+              r.x = Math.max(r.x, gameState.segments[1].x1 + 40);
+            } else {
+              r.x = Math.max(r.x, cp.rideCenterX + 145);
+            }
+            updateHud();
+          } else {
+            gameState.cpIndex = 2;
+            gameState.cpPhase = 'running';
+            r.pose = 'run';
+            if (gameState.levelId === 2) {
+              r.x = Math.max(r.x, cp.rideCenterX + 150);
+            } else if (gameState.levelId === 3 || gameState.levelId === 4) {
+              r.x = Math.max(r.x, gameState.segments[2].x1 + 40);
+            }
+            updateHud();
+          }
+        }, 1400);
+      } else {
+        sfx.wrong();
+        r.pose = 'oops';
+        gameState.hearts = Math.max(0, gameState.hearts - 1);
+        gameState.shakeTimer = 0.35;
+        gameState.shakeIntensity = 7;
+        spawnDust(r.x, getBaseGroundY() + r.y, 10);
+        updateHud();
+
+        if (gameState.popupCollapsed) {
+          gameState.popupCollapsed = false;
+          questionDockEl.classList.remove('collapsed');
+          btnTogglePopup.textContent = '🔽 ย่อโจทย์';
+        }
+
+        if (gameState.hearts <= 0) {
+          GC.over(gameState.levelId);
+          gameState.cpPhase = 'result_wait';
+          feedbackBannerEl.className = 'feedback-banner show err';
+          feedbackBannerEl.innerHTML = s.feedbackText + '<br/>💔 หัวใจหมดแล้ว! กำลังเริ่มด่านใหม่...';
+          setTimeout(() => {
+            if (gameState.screen === 'playing') {
+              showRestartModal();
+            }
+          }, 1450);
+        } else {
+          gameState.cpPhase = 'result_wait';
+          feedbackBannerEl.className = 'feedback-banner show err';
+          feedbackBannerEl.innerHTML = s.feedbackText + `<br/>💔 เสียหัวใจ 1 ดวง (เหลือ ${gameState.hearts} ดวง)`;
+          btnRetryEl.classList.add('show');
+        }
+      }
+    }
+
+    function showRestartModal() {
+      questionDockEl.classList.add('hidden');
+      updateJumpButtonVisibility();
+      document.getElementById('modal-title').textContent = '💔 หัวใจหมดแล้ว!';
+      document.getElementById('modal-stars').style.display = 'none';
+      document.getElementById('modal-desc').innerHTML =
+        'ไม่เป็นไรนะ! ระบบจะสุ่มตัวเลขชุดใหม่ให้ลองท้าทายอีกครั้ง';
+      document.getElementById('btn-modal-replay').textContent = '🔄 เริ่มด่านใหม่';
+      centerModalEl.classList.add('show');
+    }
+
+    function triggerVictory() {
+      if (gameState.screen === 'victory') return;
+      gameState.screen = 'victory';
+      updateJumpButtonVisibility();
+      gameState.rider.pose = 'cheer';
+      sfx.win();
+
+      const lvId = gameState.levelId;
+      const earnedStars = Math.max(1, gameState.hearts);
+      GC.finish(lvId, earnedStars, saveData.totalCoins, gameState.hearts);
+      if (earnedStars > (saveData.stars[lvId] || 0)) {
+        saveData.stars[lvId] = earnedStars;
+      }
+      const nextLv = lvId + 1;
+      if (nextLv <= 4 && !saveData.unlocked.includes(nextLv)) {
+        saveData.unlocked.push(nextLv);
+      }
+      persistSave();
+
+      const colors = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#fde047'];
+      for (let i = 0; i < 95; i++) {
+        gameState.confetti.push({
+          x: Math.random() * viewW,
+          y: -20 - Math.random() * 240,
+          vx: (Math.random() - 0.5) * 200,
+          vy: 140 + Math.random() * 220,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 9,
+          w: 8 + Math.random() * 7,
+          h: 5 + Math.random() * 5,
+          color: colors[i % colors.length],
+        });
+      }
+
+      questionDockEl.classList.add('hidden');
+      const meta = LEVELS_META.find((m) => m.id === lvId);
+      const cleanName = meta ? meta.name.replace(/^\d+\.\s*/, '') : 'ไรเดอร์สายบิน';
+      document.getElementById('modal-title').textContent = `🎉 ผ่านด่าน ${lvId}: ${cleanName}!`;
+      document.getElementById('modal-stars').style.display = 'flex';
+      for (let s = 1; s <= 3; s++) {
+        document.getElementById(`mstar-${s}`).classList.toggle('empty', s > earnedStars);
+      }
+      const unlockNote = lvId === 1
+        ? 'ปลดล็อกด่าน 2: สวนสนุกริมคลอง บนแผนที่แล้ว!'
+        : lvId === 2
+          ? 'ปลดล็อกด่าน 3: ป่าชิงช้าโหน บนแผนที่แล้ว!'
+          : lvId === 3
+            ? 'ปลดล็อกด่าน 4: โรงงานสปริงเด้ง บนแผนที่แล้ว!'
+            : '🏆 ยินดีด้วย! พิชิตครบทั้ง 4 ด่านฟิสิกส์ ม.4 แล้ว!';
+      document.getElementById('modal-desc').innerHTML =
+        `ได้ดาว <strong>${earnedStars} / 3 ดวง</strong> • เหรียญสะสม <strong>${saveData.totalCoins} เหรียญ</strong><br/>${unlockNote}`;
+      document.getElementById('btn-modal-replay').textContent = '🔁 เล่นอีกครั้ง';
+      setTimeout(() => {
+        if (gameState.screen === 'victory') centerModalEl.classList.add('show');
+      }, 900);
+    }
+
+    // =========================================================================
+    // 10. PARTICLES HELPERS
+    // =========================================================================
+    function spawnSparkles(wx, wy, count, color = '#ffffff') {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 140;
+        gameState.particles.push({
+          x: wx,
+          y: wy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6,
+          size: 3 + Math.random() * 4,
+          color,
+          kind: 'sparkle',
+        });
+      }
+    }
+
+    function spawnDust(wx, wy, count) {
+      for (let i = 0; i < count; i++) {
+        gameState.particles.push({
+          x: wx + (Math.random() - 0.5) * 28,
+          y: wy - 4,
+          vx: (Math.random() - 0.5) * 110 - 30,
+          vy: -20 - Math.random() * 65,
+          life: 0.32 + Math.random() * 0.2,
+          maxLife: 0.52,
+          size: 6 + Math.random() * 8,
+          color: 'rgba(255, 244, 224, 0.85)',
+          kind: 'dust',
+        });
+      }
+    }
+
+    function addFloatingText(wx, wy, text, color = '#fde047') {
+      gameState.floatingTexts.push({ x: wx, y: wy, text, color, life: 0.85 });
+    }
+
+    // =========================================================================
+    // 11. SIMULATION UPDATE STEP (DETERMINISTIC + 60 FPS)
+    // =========================================================================
+    let lastGamepadJump = false;
+
+    function updateGame(dt) {
+      gameState.time += dt;
+
+      if (gameState.shakeTimer > 0) {
+        gameState.shakeTimer = Math.max(0, gameState.shakeTimer - dt);
+      }
+
+      // Hardware gamepad jump polling (edge-triggered)
+      if (navigator.getGamepads) {
+        try {
+          const pads = navigator.getGamepads();
+          let gpPressed = false;
+          for (const pad of pads) {
+            if (!pad) continue;
+            if (pad.buttons?.[0]?.pressed || pad.buttons?.[12]?.pressed || pad.axes?.[1] < -0.5) {
+              gpPressed = true;
+              break;
+            }
+          }
+          if (gpPressed && !lastGamepadJump) triggerJump();
+          lastGamepadJump = gpPressed;
+        } catch (_) {}
+      }
+
+      // Update confetti
+      for (let i = gameState.confetti.length - 1; i >= 0; i--) {
+        const c = gameState.confetti[i];
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.rot += c.vrot * dt;
+        if (c.y > viewH + 40) c.y = -20;
+      }
+
+      // Update particles
+      for (let i = gameState.particles.length - 1; i >= 0; i--) {
+        const p = gameState.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) gameState.particles.splice(i, 1);
+      }
+
+      // Update floating texts
+      for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = gameState.floatingTexts[i];
+        ft.y -= 44 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) gameState.floatingTexts.splice(i, 1);
+      }
+
+      // Map screen gently scrolls showcase runner
+      if (gameState.screen === 'map') {
+        gameState.cameraX += 90 * dt;
+        gameState.rider.animTime += dt;
+        return;
+      }
+
+      if (gameState.screen !== 'playing' || gameState.paused) {
+        gameState.rider.animTime += dt;
+        return;
+      }
+
+      const r = gameState.rider;
+      r.animTime += dt;
+      if (r.hurtTimer > 0) r.hurtTimer = Math.max(0, r.hurtTimer - dt);
+      if (r.landTimer > 0) r.landTimer = Math.max(0, r.landTimer - dt);
+      if (r.boostTimer > 0) r.boostTimer = Math.max(0, r.boostTimer - dt);
+
+      r.squashX += (1 - r.squashX) * Math.min(1, dt * 14);
+      r.squashY += (1 - r.squashY) * Math.min(1, dt * 14);
+
+      if (gameState.cpPhase === 'running') {
+        const activeVx = r.boostTimer > 0 ? 470 : r.vx;
+        r.x += activeVx * dt;
+
+        // Running trailing sparkles (cyan/gold when spring-boosted, white otherwise)
+        if ((r.grounded || r.boostTimer > 0) && Math.random() < dt * (r.boostTimer > 0 ? 36 : 22)) {
+          gameState.particles.push({
+            x: r.x - 24 + (Math.random() - 0.5) * 10,
+            y: getBaseGroundY() + r.y - 10 - Math.random() * 26,
+            vx: -80 - Math.random() * 50,
+            vy: -15 + (Math.random() - 0.5) * 35,
+            life: 0.28 + Math.random() * 0.18,
+            maxLife: 0.46,
+            size: r.boostTimer > 0 ? 3.5 + Math.random() * 3 : 2.5 + Math.random() * 2.5,
+            color: r.boostTimer > 0 ? (Math.random() < 0.5 ? '#38bdf8' : '#fde047') : '#ffffff',
+            kind: 'sparkle',
+          });
+        }
+
+        // Vertical jump physics
+        const segOffset = getGroundOffsetAt(r.x);
+        const floorY = segOffset !== null ? segOffset : 9999;
+
+        if (!r.grounded) {
+          r.vy += 1550 * dt;
+          r.y += r.vy * dt;
+          if (r.y >= floorY && r.vy >= 0) {
+            r.y = floorY;
+            r.vy = 0;
+            r.grounded = true;
+            r.landTimer = 0.14;
+            r.squashX = 1.18;
+            r.squashY = 0.84;
+            spawnDust(r.x, getBaseGroundY() + r.y, 7);
+            sfx.land();
+          }
+        } else {
+          r.y = floorY;
+        }
+
+        // Spring ramp triggers
+        for (const sr of gameState.springRamps) {
+          if (sr.bounceTimer > 0) sr.bounceTimer = Math.max(0, sr.bounceTimer - dt);
+          if (!sr.triggered && Math.abs(r.x - sr.x) < 44 && r.y >= sr.yOffset - 50 && r.y <= sr.yOffset + 12) {
+            sr.triggered = true;
+            sr.bounceTimer = 0.45;
+            r.grounded = false;
+            r.vy = -880;
+            r.boostTimer = 1.65;
+            r.squashX = 0.78;
+            r.squashY = 1.28;
+            r.pose = 'jump';
+            sfx.spring();
+            spawnSparkles(sr.x, getBaseGroundY() + sr.yOffset - 24, 15, '#38bdf8');
+            addFloatingText(sr.x, getBaseGroundY() + sr.yOffset - 80, '⚡ สปริงบูสต์!', '#38bdf8');
+          }
+        }
+
+        // Pose selection
+        if (!r.grounded) r.pose = 'jump';
+        else if (r.hurtTimer > 0) r.pose = 'oops';
+        else if (r.landTimer > 0) r.pose = 'land';
+        else r.pose = 'run';
+
+        // Coin pickup check
+        for (const c of gameState.coins) {
+          if (c.collected) continue;
+          const dx = r.x - c.x;
+          const dy = (r.y - 42) - c.yOffset;
+          if (dx * dx + dy * dy < 46 * 46) {
+            c.collected = true;
+            gameState.runCoins += 1;
+            saveData.totalCoins += 1;
+            persistSave();
+            updateHud();
+            sfx.coin();
+            if (c.fromSpring || r.boostTimer > 0) {
+              spawnSparkles(c.x, getBaseGroundY() + c.yOffset, 12, '#fde047');
+              spawnSparkles(c.x, getBaseGroundY() + c.yOffset, 6, '#38bdf8');
+              addFloatingText(c.x, getBaseGroundY() + c.yOffset - 14, '+1 ✨', '#fde047');
+            } else {
+              spawnSparkles(c.x, getBaseGroundY() + c.yOffset, 9, '#fde047');
+              addFloatingText(c.x, getBaseGroundY() + c.yOffset - 12, '+1', '#fde047');
+            }
+          }
+        }
+
+        // Crate / Fallen Log collision check
+        for (const cr of gameState.crates) {
+          if (cr.wobble > 0) cr.wobble = Math.max(0, cr.wobble - dt);
+          if (cr.hit) continue;
+          const dx = Math.abs(r.x - cr.x);
+          const riderBottom = r.y;
+          const isLog = cr.kind === 'log';
+          const obsTop = cr.yOffset - (isLog ? 42 : 54);
+          const hitHalfW = isLog ? 36 : 32;
+          if (dx < hitHalfW && riderBottom > obsTop + 8 && r.y - 60 < cr.yOffset) {
+            cr.hit = true;
+            cr.wobble = 0.35;
+            r.hurtTimer = 0.35;
+            gameState.shakeTimer = 0.28;
+            gameState.shakeIntensity = 6;
+            sfx.hit();
+            spawnDust(cr.x, getBaseGroundY() + cr.yOffset - 20, 8);
+            if (saveData.totalCoins > 0) {
+              saveData.totalCoins -= 1;
+              persistSave();
+              updateHud();
+              addFloatingText(r.x, getBaseGroundY() + r.y - 75, '-1', '#f87171');
+            } else {
+              addFloatingText(r.x, getBaseGroundY() + r.y - 75, 'โอ๊ย!', '#f87171');
+            }
+          }
+        }
+
+        // Check checkpoint trigger
+        if (gameState.cpIndex < 2) {
+          const cp = gameState.checkpoints[gameState.cpIndex];
+          if (r.x >= cp.worldEdgeX - 24) {
+            r.x = cp.worldEdgeX - 24;
+            r.y = getGroundOffsetAt(r.x) ?? r.y;
+            r.vy = 0;
+            r.boostTimer = 0;
+            r.grounded = true;
+            r.pose = 'think';
+            openCheckpointPopup(gameState.cpIndex);
+          }
+        } else if (r.x >= gameState.finishX) {
+          triggerVictory();
+        }
+      } else if (gameState.cpPhase === 'simulating') {
+        const s = gameState.sim;
+        const cp = gameState.checkpoints[gameState.cpIndex];
+
+        if (s.mode === 'projectile') {
+          s.elapsed += dt * 1.5;
+          const t = Math.min(s.elapsed, s.totalTime);
+          const xMeters = s.vxMeters * t;
+          const yMeters = 0.5 * G * t * t;
+
+          const dxPx = Math.min(viewW * 0.9, xMeters * s.pxPerMeterX);
+          const dyPx = yMeters * s.pxPerMeterY;
+
+          r.x = s.startX + dxPx;
+          r.y = s.startY + dyPx;
+          r.vy = G * t * s.pxPerMeterY;
+          r.pose = 'jump';
+
+          if (s.trail.length === 0 || Math.hypot(r.x - s.trail[s.trail.length - 1].x, r.y - s.trail[s.trail.length - 1].y) > 16) {
+            s.trail.push({ x: r.x, y: r.y });
+          }
+
+          if (s.elapsed >= s.totalTime) {
+            if (s.passed) {
+              r.x = cp.type === 'find_vx' ? cp.padWorldX : cp.airbagWorldX;
+            }
+            r.y = s.endGroundY;
+            finishCheckpointSimulation();
+          }
+        } else if (s.mode === 'pendulum_T' || s.mode === 'pendulum_L') {
+          s.elapsed += dt;
+          const pivotYOff = -238;
+          let ropePx = cp.ropeLenPx;
+          if (s.mode === 'pendulum_L' && !s.passed) {
+            const ratioL = s.studentVal / cp.answer;
+            ropePx = s.studentVal < cp.answer
+              ? cp.ropeLenPx * Math.max(0.45, Math.min(0.84, ratioL))
+              : cp.ropeLenPx * Math.min(1.42, Math.max(1.18, ratioL));
+          }
+          s.rideRadius = ropePx;
+          const leftTheta = -0.78;
+          const grabX = cp.pivotX + Math.sin(leftTheta) * ropePx;
+          const grabY = pivotYOff + Math.cos(leftTheta) * ropePx + 58;
+
+          if (s.elapsed < 0.30) {
+            const p = s.elapsed / 0.30;
+            r.x = s.startX + (grabX - s.startX) * p;
+            r.y = s.startY + (grabY - s.startY) * p - 46 * Math.sin(p * Math.PI);
+            r.pose = 'jump';
+            s.riderOnRide = false;
+            s.rideAngle = leftTheta;
+          } else {
+            const swingT = s.elapsed - 0.30;
+            if (s.passed) {
+              if (swingT < 1.50) {
+                const u = swingT / 1.50;
+                s.rideAngle = leftTheta * Math.cos(u * Math.PI);
+                s.riderOnRide = true;
+                r.pose = 'swing';
+                r.x = cp.pivotX + Math.sin(s.rideAngle) * ropePx;
+                r.y = pivotYOff + Math.cos(s.rideAngle) * ropePx + 58;
+                if (Math.random() < dt * 16) {
+                  spawnSparkles(r.x, getBaseGroundY() + r.y - 38, 1, '#fde047');
+                }
+              } else {
+                s.riderOnRide = false;
+                const hp = Math.min(1, (swingT - 1.50) / 0.50);
+                const relX = cp.pivotX + Math.sin(0.78) * ropePx;
+                const relY = pivotYOff + Math.cos(0.78) * ropePx + 58;
+                r.x = relX + (cp.padWorldX - relX) * hp;
+                r.y = relY + (0 - relY) * hp - 48 * Math.sin(hp * Math.PI);
+                r.pose = hp < 0.85 ? 'jump' : 'cheer';
+              }
+            } else if (s.mode === 'pendulum_T' && s.studentVal < cp.answer) {
+              // Period T too small -> swings way too fast and overshoots!
+              const speedMult = Math.min(2.5, Math.max(1.45, cp.answer / s.studentVal));
+              const u = (swingT * speedMult) / 1.50;
+              if (u < 1.15) {
+                s.rideAngle = leftTheta * Math.cos(u * Math.PI);
+                s.riderOnRide = true;
+                r.pose = 'oops';
+                r.x = cp.pivotX + Math.sin(s.rideAngle) * ropePx;
+                r.y = pivotYOff + Math.cos(s.rideAngle) * ropePx + 58;
+              } else {
+                s.riderOnRide = false;
+                const ft = swingT - (1.15 * 1.50) / speedMult;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  spawnSparkles(r.x, getBaseGroundY() + r.y - 30, 12, '#f87171');
+                }
+                const relAngle = leftTheta * Math.cos(1.15 * Math.PI);
+                const relX = cp.pivotX + Math.sin(relAngle) * ropePx;
+                const relY = pivotYOff + Math.cos(relAngle) * ropePx + 58;
+                r.x = relX + ft * 240;
+                r.y = Math.min(0, relY - 140 * ft + 0.5 * 980 * ft * ft);
+                r.pose = 'oops';
+              }
+            } else if (s.mode === 'pendulum_T' && s.studentVal > cp.answer) {
+              // Period T too large -> swings too slow and drops mid-ravine!
+              const speedMult = Math.max(0.32, Math.min(0.68, cp.answer / s.studentVal));
+              if (swingT < 1.15) {
+                const u = (swingT * speedMult) / 1.50;
+                s.rideAngle = leftTheta * Math.cos(u * Math.PI);
+                s.riderOnRide = true;
+                r.pose = 'oops';
+                r.x = cp.pivotX + Math.sin(s.rideAngle) * ropePx;
+                r.y = pivotYOff + Math.cos(s.rideAngle) * ropePx + 58;
+              } else {
+                s.riderOnRide = false;
+                const ft = swingT - 1.15;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  spawnSparkles(r.x, getBaseGroundY() + r.y - 24, 10, '#38bdf8');
+                }
+                const stopAngle = leftTheta * Math.cos((1.15 * speedMult / 1.50) * Math.PI);
+                const dropX = cp.pivotX + Math.sin(stopAngle) * ropePx;
+                const dropY = pivotYOff + Math.cos(stopAngle) * ropePx + 58;
+                r.x = dropX + ft * 48;
+                r.y = Math.min(110, dropY + 0.5 * 820 * ft * ft);
+                r.pose = 'oops';
+              }
+            } else if (s.mode === 'pendulum_L' && s.studentVal < cp.answer) {
+              // Vine L too short -> swings across high and drops short of far bank!
+              if (swingT < 1.25) {
+                const u = swingT / 1.25;
+                s.rideAngle = leftTheta * Math.cos(u * Math.PI);
+                s.riderOnRide = true;
+                r.pose = 'oops';
+                r.x = cp.pivotX + Math.sin(s.rideAngle) * ropePx;
+                r.y = pivotYOff + Math.cos(s.rideAngle) * ropePx + 58;
+              } else {
+                s.riderOnRide = false;
+                const ft = swingT - 1.25;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  spawnSparkles(r.x, getBaseGroundY() + r.y - 24, 10, '#38bdf8');
+                }
+                const dropX = cp.pivotX + Math.sin(0.78) * ropePx;
+                const dropY = pivotYOff + Math.cos(0.78) * ropePx + 58;
+                r.x = dropX + ft * 55;
+                r.y = Math.min(110, dropY + 0.5 * 820 * ft * ft);
+                r.pose = 'oops';
+              }
+            } else {
+              // Vine L too long -> dips into the river mid-swing!
+              const u = Math.min(0.62, swingT / 1.50);
+              s.rideAngle = leftTheta * Math.cos(u * Math.PI);
+              if (swingT < 0.85) {
+                s.riderOnRide = true;
+                r.pose = 'oops';
+                r.x = cp.pivotX + Math.sin(s.rideAngle) * ropePx;
+                r.y = pivotYOff + Math.cos(s.rideAngle) * ropePx + 58;
+              } else {
+                s.riderOnRide = false;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  spawnSparkles(r.x, getBaseGroundY() + 70, 14, '#38bdf8');
+                }
+                const ft = swingT - 0.85;
+                r.x = cp.pivotX + Math.sin(s.rideAngle) * ropePx + ft * 40;
+                r.y = Math.min(105, pivotYOff + Math.cos(s.rideAngle) * ropePx + 58 + ft * 120);
+                r.pose = 'oops';
+              }
+            }
+          }
+
+          if (s.elapsed >= s.totalTime) {
+            if (s.passed) r.x = cp.padWorldX;
+            r.y = s.endGroundY;
+            finishCheckpointSimulation();
+          }
+        } else if (s.mode === 'circular_v') {
+          // Carousel simulation
+          s.elapsed += dt;
+          if (s.elapsed < 0.35) {
+            const p = s.elapsed / 0.35;
+            r.x = s.startX + (s.rideCenterX - s.startX) * p;
+            r.y = -58 * Math.sin(p * Math.PI) - 56 * p;
+            r.pose = 'jump';
+            s.riderOnRide = false;
+          } else {
+            const ratio = Math.max(0.35, Math.min(2.4, s.studentVal / cp.answer));
+            const omega = s.passed
+              ? 3.2
+              : (s.studentVal > cp.answer ? Math.min(7.5, 3.2 * ratio) : Math.max(1.0, 3.2 * ratio));
+            s.rideAngle += omega * dt;
+
+            if (s.passed) {
+              s.riderOnRide = true;
+              r.pose = 'cheer';
+              r.x = s.rideCenterX + Math.sin(s.rideAngle) * s.rideRadius;
+              r.y = -58 - Math.cos(s.rideAngle) * 10 + Math.sin(s.rideAngle * 2) * 5;
+              if (Math.random() < dt * 18) {
+                spawnSparkles(r.x, getBaseGroundY() + r.y - 36, 1, '#fde047');
+              }
+            } else if (s.studentVal > cp.answer) {
+              if (s.elapsed < 0.95) {
+                s.riderOnRide = true;
+                r.pose = 'oops';
+                r.x = s.rideCenterX + Math.sin(s.rideAngle) * s.rideRadius;
+                r.y = -58 - Math.cos(s.rideAngle) * 10;
+              } else {
+                s.riderOnRide = false;
+                const ft = s.elapsed - 0.95;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  spawnSparkles(r.x, getBaseGroundY() - 58, 12, '#f87171');
+                }
+                r.x = s.rideCenterX + 40 + ft * 210;
+                r.y = Math.min(0, -58 - 190 * ft + 0.5 * 950 * ft * ft);
+                r.pose = 'oops';
+              }
+            } else {
+              // Too slow: slips behind carousel
+              s.riderOnRide = false;
+              const ft = s.elapsed - 0.35;
+              r.x = s.rideCenterX - Math.min(140, ft * 80);
+              r.y = Math.min(0, -48 + ft * 68);
+              r.pose = 'oops';
+            }
+          }
+
+          if (s.elapsed >= s.totalTime) {
+            if (s.passed) r.x = s.rideCenterX + 145;
+            r.y = s.endGroundY;
+            finishCheckpointSimulation();
+          }
+        } else if (s.mode === 'spring_T' || s.mode === 'spring_k') {
+          // Mass-on-a-spring platform simulation
+          s.elapsed += dt;
+          const platRestY = 18; // slightly recessed inside factory pit
+          const hopDur = 0.30;
+          const oscDur = 1.45;
+
+          if (s.elapsed < hopDur) {
+            const p = s.elapsed / hopDur;
+            r.x = s.startX + (cp.springCenterX - s.startX) * p;
+            r.y = s.startY + (platRestY - s.startY) * p - 56 * Math.sin(p * Math.PI);
+            r.pose = 'jump';
+            s.riderOnRide = false;
+            s.springDispY = 0;
+          } else {
+            const oscT = s.elapsed - hopDur;
+            // Determine whether student's answer makes the spring oscillate too fast/stiff or too slow/soft
+            const isTooFastOrStiff =
+              (s.mode === 'spring_T' && s.studentVal < cp.answer) ||
+              (s.mode === 'spring_k' && s.studentVal > cp.answer);
+
+            if (s.passed) {
+              if (oscT < oscDur) {
+                // Smooth rhythmic SHM (2 full cycles), compresses down first then rebounds up
+                const phase = (oscT / oscDur) * Math.PI * 4;
+                s.springDispY = Math.sin(phase) * 42;
+                s.riderOnRide = true;
+                r.x = cp.springCenterX;
+                r.y = platRestY + s.springDispY;
+                r.pose = s.springDispY < -10 ? 'jump' : 'cheer';
+                if (Math.abs(Math.sin(phase) - 1) < 0.08 && !s.flingDone) {
+                  sfx.spring();
+                }
+                if (Math.random() < dt * 18) {
+                  spawnSparkles(r.x, getBaseGroundY() + r.y - 36, 1, '#fde047');
+                }
+              } else {
+                // Launch cleanly onto far catwalk landing pad!
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.spring();
+                  spawnSparkles(cp.springCenterX, getBaseGroundY() + platRestY - 12, 16, '#38bdf8');
+                }
+                s.riderOnRide = false;
+                const lp = Math.min(1, (oscT - oscDur) / (s.totalTime - hopDur - oscDur));
+                s.springDispY = -28 * Math.exp(-lp * 5) * Math.cos(lp * 18);
+                r.x = cp.springCenterX + (cp.padWorldX - cp.springCenterX) * lp;
+                r.y = platRestY * (1 - lp) - 115 * Math.sin(lp * Math.PI);
+                r.pose = lp < 0.85 ? 'jump' : 'cheer';
+                if (s.trail.length === 0 || Math.hypot(r.x - s.trail[s.trail.length - 1].x, r.y - s.trail[s.trail.length - 1].y) > 16) {
+                  s.trail.push({ x: r.x, y: r.y });
+                }
+              }
+            } else if (isTooFastOrStiff) {
+              // Too fast (T too small) or too stiff (k too large): frantic high-frequency oscillation then violent overshoot!
+              if (oscT < 0.92) {
+                const phase = oscT * 18;
+                s.springDispY = Math.sin(phase) * 48;
+                s.riderOnRide = true;
+                r.x = cp.springCenterX;
+                r.y = platRestY + s.springDispY;
+                r.pose = 'oops';
+                if (Math.random() < dt * 20) {
+                  spawnSparkles(r.x, getBaseGroundY() + r.y - 24, 1, '#fb923c');
+                }
+              } else {
+                s.riderOnRide = false;
+                const ft = oscT - 0.92;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  gameState.shakeTimer = 0.25;
+                  gameState.shakeIntensity = 5;
+                  spawnSparkles(cp.springCenterX, getBaseGroundY() + platRestY - 24, 14, '#f87171');
+                }
+                s.springDispY = -36 * Math.exp(-ft * 6) * Math.cos(ft * 26);
+                r.x = cp.springCenterX + ft * 290;
+                r.y = Math.min(0, platRestY - 320 * ft + 0.5 * 960 * ft * ft);
+                r.pose = 'oops';
+              }
+            } else {
+              // Too slow (T too large) or too soft (k too small): sinks heavily & barely rebounds, falls into pit!
+              if (oscT < 1.15) {
+                const p = oscT / 1.15;
+                s.springDispY = Math.min(72, p * 78 + Math.sin(p * Math.PI * 1.5) * 10);
+                s.riderOnRide = true;
+                r.x = cp.springCenterX;
+                r.y = platRestY + s.springDispY;
+                r.pose = 'oops';
+              } else {
+                s.riderOnRide = false;
+                const ft = oscT - 1.15;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  spawnDust(cp.springCenterX, getBaseGroundY() + platRestY + 70, 10);
+                }
+                s.springDispY = 72;
+                r.x = cp.springCenterX + ft * 32;
+                r.y = Math.min(115, platRestY + 72 + ft * 50);
+                r.pose = 'oops';
+              }
+            }
+          }
+
+          if (s.elapsed >= s.totalTime) {
+            if (s.passed) r.x = cp.padWorldX;
+            r.y = s.endGroundY;
+            finishCheckpointSimulation();
+          }
+        } else {
+          // circular_f: Spinning Swing Ride simulation
+          s.elapsed += dt;
+          if (s.elapsed < 0.35) {
+            const p = s.elapsed / 0.35;
+            r.x = s.startX + (s.rideCenterX + s.rideRadius - s.startX) * p;
+            r.y = -68 * Math.sin(p * Math.PI) - 82 * p;
+            r.pose = 'jump';
+            s.riderOnRide = false;
+          } else {
+            s.rideAngle += 3.8 * dt;
+            if (s.passed) {
+              s.riderOnRide = true;
+              r.pose = 'cheer';
+              r.x = s.rideCenterX + Math.sin(s.rideAngle) * s.rideRadius;
+              r.y = -88 - Math.cos(s.rideAngle) * 12;
+              if (Math.random() < dt * 20) {
+                spawnSparkles(r.x, getBaseGroundY() + r.y - 34, 1, '#38bdf8');
+              }
+            } else if (s.studentVal < cp.answer) {
+              // Centripetal force too weak -> flies outward!
+              if (s.elapsed < 1.0) {
+                s.riderOnRide = true;
+                r.pose = 'oops';
+                const expand = 1 + (s.elapsed - 0.35) * 0.65;
+                r.x = s.rideCenterX + Math.sin(s.rideAngle) * (s.rideRadius * expand);
+                r.y = -88 - Math.cos(s.rideAngle) * 12;
+              } else {
+                s.riderOnRide = false;
+                const ft = s.elapsed - 1.0;
+                if (!s.flingDone) {
+                  s.flingDone = true;
+                  sfx.hit();
+                  spawnSparkles(r.x, getBaseGroundY() - 88, 14, '#f87171');
+                }
+                r.x = s.rideCenterX + 130 + ft * 210;
+                r.y = Math.min(0, -88 - 150 * ft + 0.5 * 950 * ft * ft);
+                r.pose = 'oops';
+              }
+            } else {
+              // Centripetal force too high -> pulled into center column!
+              s.riderOnRide = true;
+              r.pose = 'oops';
+              const shrink = Math.max(0.18, 1 - (s.elapsed - 0.35) * 1.15);
+              r.x = s.rideCenterX + Math.sin(s.rideAngle) * (s.rideRadius * shrink);
+              r.y = -88 - Math.cos(s.rideAngle) * 6;
+              if (s.elapsed >= 1.05 && !s.flingDone) {
+                s.flingDone = true;
+                sfx.hit();
+                gameState.shakeTimer = 0.25;
+                gameState.shakeIntensity = 5;
+                spawnSparkles(s.rideCenterX, getBaseGroundY() - 88, 12, '#fb923c');
+              }
+            }
+          }
+
+          if (s.elapsed >= s.totalTime) {
+            if (s.passed) r.x = s.rideCenterX + 150;
+            r.y = s.endGroundY;
+            finishCheckpointSimulation();
+          }
+        }
+      }
+
+      // Smooth camera tracking
+      let targetCamX = r.x - viewW * 0.25;
+      let targetCamY = r.y * 0.65;
+      if (gameState.levelId === 2 && (gameState.cpPhase === 'question' || gameState.cpPhase === 'result_wait' || gameState.cpPhase === 'simulating')) {
+        const cp = gameState.checkpoints[gameState.cpIndex];
+        targetCamX = cp.worldEdgeX - viewW * 0.16;
+        targetCamY = 0;
+      } else if (gameState.levelId === 3 && (gameState.cpPhase === 'question' || gameState.cpPhase === 'result_wait' || gameState.cpPhase === 'simulating')) {
+        const cp = gameState.checkpoints[gameState.cpIndex];
+        targetCamX = cp.worldEdgeX - viewW * 0.16;
+        targetCamY = -28;
+      } else if (gameState.levelId === 4 && (gameState.cpPhase === 'question' || gameState.cpPhase === 'result_wait' || gameState.cpPhase === 'simulating')) {
+        const cp = gameState.checkpoints[gameState.cpIndex];
+        targetCamX = cp.worldEdgeX - viewW * 0.16;
+        targetCamY = 0;
+      } else if (gameState.cpPhase === 'question' || gameState.cpPhase === 'result_wait') {
+        const cp = gameState.checkpoints[gameState.cpIndex];
+        targetCamX = cp.worldEdgeX - viewW * 0.22;
+        targetCamY = (cp.id === 1 ? 0 : gameState.segments[1].yOffset) * 0.65 + 36;
+      } else if (gameState.cpPhase === 'simulating') {
+        const cp = gameState.checkpoints[gameState.cpIndex];
+        targetCamX = Math.max(cp.worldEdgeX - viewW * 0.22, r.x - viewW * 0.42);
+        targetCamY = r.y * 0.65;
+      }
+
+      gameState.cameraX += (targetCamX - gameState.cameraX) * Math.min(1, dt * 8);
+      gameState.cameraY += (targetCamY - gameState.cameraY) * Math.min(1, dt * 6);
+    }
+
+    // =========================================================================
+    // 12. RENDERING (SKY, PARALLAX, GROUND, ENTITIES, OCCLUDERS, VIGNETTE)
+    // =========================================================================
+    function drawWrappedLayer(layerCanvas, scrollX, bottomY, alpha = 1) {
+      if (!layerCanvas) return;
+      const lw = layerCanvas.width;
+      const lh = layerCanvas.height;
+      const startX = -((scrollX % lw + lw) % lw);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let x = startX; x < viewW; x += lw) {
+        ctx.drawImage(layerCanvas, Math.round(x), Math.round(bottomY - lh));
+      }
+      ctx.restore();
+    }
+
+    function drawRider(screenX, screenGroundY, rotation = 0) {
+      const r = gameState.rider;
+      const targetH = Math.max(82, Math.min(126, viewH * 0.2));
+
+      let img = sprites.idle;
+      if (r.pose === 'run') {
+        const fps = r.boostTimer > 0 ? 12 : 8;
+        const idx = Math.floor(r.animTime * fps) % Math.max(1, sprites.run.length);
+        img = sprites.run[idx];
+      } else if (r.pose === 'jump') {
+        let jIdx = 1;
+        if (r.vy < -180) jIdx = 1;
+        else if (Math.abs(r.vy) <= 180) jIdx = 2;
+        else jIdx = 3;
+        img = sprites.jump[jIdx] || sprites.jump[0];
+      } else if (r.pose === 'land') {
+        img = sprites.land[0] || sprites.idle;
+      } else if (r.pose === 'cheer') {
+        img = sprites.cheer;
+      } else if (r.pose === 'oops') {
+        img = sprites.oops;
+      } else if (r.pose === 'think') {
+        img = sprites.think;
+      } else if (r.pose === 'swing') {
+        img = sprites.swing || sprites.jump[1] || sprites.idle;
+      }
+      if (!img) return;
+
+      const scale = targetH / img.height;
+      const dw = img.width * scale * r.squashX;
+      const dh = img.height * scale * r.squashY;
+
+      // Contact shadow on ground directly below rider if over a platform and not mounted on ride
+      const segOff = getGroundOffsetAt(r.x);
+      if (segOff !== null && gameState.screen === 'playing' && !gameState.sim.riderOnRide) {
+        const floorScreenY = getBaseGroundY() + segOff - gameState.cameraY;
+        const heightAbove = Math.max(0, floorScreenY - screenGroundY);
+        const shadowAlpha = Math.max(0, 0.36 - heightAbove * 0.002);
+        const shadowRx = Math.max(12, 34 - heightAbove * 0.11);
+        if (shadowAlpha > 0.02) {
+          ctx.save();
+          ctx.fillStyle = `rgba(34, 12, 48, ${shadowAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(screenX, floorScreenY + 2, shadowRx, shadowRx * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (gameState.screen === 'map') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(34, 12, 48, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(screenX, screenGroundY + 2, 34, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      if (r.hurtTimer > 0 && Math.floor(r.hurtTimer * 22) % 2 === 0) {
+        ctx.globalAlpha = 0.65;
+      }
+      if (r.boostTimer > 0 && gameState.cpPhase === 'running') {
+        ctx.shadowColor = 'rgba(56, 189, 248, 0.75)';
+        ctx.shadowBlur = 14;
+      }
+      if (rotation !== 0) {
+        ctx.translate(screenX, screenGroundY - dh * 0.55);
+        ctx.rotate(rotation);
+        ctx.drawImage(img, -dw * 0.5, -dh * 0.45 + 4, dw, dh);
+      } else {
+        ctx.drawImage(img, screenX - dw * 0.5, screenGroundY - dh + 4, dw, dh);
+      }
+      ctx.restore();
+    }
+
+    function drawSegmentGround(seg, camX, camY, baseGroundY, theme = 'default') {
+      const isPark = theme === true || theme === 'park';
+      const isJungle = theme === 'jungle';
+      const isFactory = theme === 'factory';
+      const tile = isFactory
+        ? (factoryGroundShadedTile || sprites.factoryGroundTile || groundShadedTile)
+        : isJungle
+          ? (jungleGroundShadedTile || sprites.jungleGroundTile || groundShadedTile)
+          : isPark
+            ? (parkGroundShadedTile || sprites.parkGroundTile || groundShadedTile)
+            : (groundShadedTile || sprites.groundTile);
+      if (!tile) return;
+
+      const sx1 = Math.round(seg.x1 - camX);
+      const sx2 = Math.round(seg.x2 - camX);
+      if (sx2 < -50 || sx1 > viewW + 50) return;
+
+      const sy = Math.round(baseGroundY + seg.yOffset - camY);
+      const drawSy = isJungle ? sy - 10 : sy;
+      const tileW = tile.width;
+      const tileH = tile.height;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(Math.max(0, sx1), drawSy, Math.min(viewW, sx2) - Math.max(0, sx1), viewH - drawSy + 40);
+      ctx.clip();
+
+      for (let x = sx1; x < sx2; x += tileW) {
+        ctx.drawImage(tile, x, drawSy);
+      }
+
+      // Fill below tile
+      if (drawSy + tileH < viewH + 20) {
+        if (isPark) {
+          // Shimmering twilight canal water below boardwalk brick wall
+          const waterTop = drawSy + tileH - 2;
+          const waterGrad = ctx.createLinearGradient(0, waterTop, 0, viewH + 20);
+          waterGrad.addColorStop(0, '#273a6b');
+          waterGrad.addColorStop(0.45, '#1b264e');
+          waterGrad.addColorStop(1, '#111634');
+          ctx.fillStyle = waterGrad;
+          ctx.fillRect(sx1, waterTop, sx2 - sx1, viewH - waterTop + 30);
+
+          // Water surface shimmer & warm lantern reflections
+          ctx.fillStyle = 'rgba(255, 226, 170, 0.24)';
+          ctx.fillRect(sx1, waterTop, sx2 - sx1, 3);
+          for (let wx = Math.floor(seg.x1 / 85) * 85; wx < seg.x2; wx += 85) {
+            const rx = wx - camX + Math.sin(gameState.time * 2.2 + wx * 0.02) * 8;
+            if (rx < -40 || rx > viewW + 40) continue;
+            ctx.fillStyle = 'rgba(253, 210, 125, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(rx, waterTop + 20, 18, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(147, 197, 253, 0.16)';
+            ctx.beginPath();
+            ctx.ellipse(rx + 36, waterTop + 42, 24, 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (isJungle) {
+          ctx.fillStyle = '#20130c';
+          ctx.fillRect(sx1, drawSy + tileH - 2, sx2 - sx1, viewH - (drawSy + tileH) + 30);
+        } else if (isFactory) {
+          // Deep purple-slate industrial factory under-structure with support beams
+          const subTop = drawSy + tileH - 2;
+          const subGrad = ctx.createLinearGradient(0, subTop, 0, viewH + 20);
+          subGrad.addColorStop(0, '#362b52');
+          subGrad.addColorStop(0.5, '#251d3d');
+          subGrad.addColorStop(1, '#18122b');
+          ctx.fillStyle = subGrad;
+          ctx.fillRect(sx1, subTop, sx2 - sx1, viewH - subTop + 30);
+          ctx.fillStyle = 'rgba(167, 139, 250, 0.12)';
+          for (let bx = Math.floor(seg.x1 / 120) * 120; bx < seg.x2; bx += 120) {
+            const rbx = bx - camX;
+            if (rbx < -30 || rbx > viewW + 30) continue;
+            ctx.fillRect(rbx, subTop, 14, viewH - subTop + 30);
+          }
+        } else {
+          ctx.fillStyle = '#5f2536';
+          ctx.fillRect(sx1, drawSy + tileH - 2, sx2 - sx1, viewH - (drawSy + tileH) + 30);
+        }
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = '#3e1f0d';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sx2, sy + 2);
+      ctx.lineTo(sx2, viewH + 20);
+      if (sx1 > -10) {
+        ctx.moveTo(sx1, sy + 2);
+        ctx.lineTo(sx1, viewH + 20);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawLabelPill(lx, ly, txt, align = 'center', borderCol = '#fbbf24') {
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      const tw = ctx.measureText(txt).width + 18;
+      const cx = align === 'left' ? lx + tw / 2 : lx;
+      ctx.fillStyle = 'rgba(62, 31, 13, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(cx - tw / 2, ly - 13, tw, 24, 12);
+      ctx.fill();
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#fff9e6';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, cx, ly - 1);
+    }
+
+    function drawMeasurementGuides(cp, camX, camY, baseGroundY) {
+      if (gameState.cpPhase !== 'question' && gameState.cpPhase !== 'simulating' && gameState.cpPhase !== 'result_wait') {
+        return;
+      }
+
+      if (cp.type === 'spring_T' || cp.type === 'spring_k') {
+        const cx = cp.springCenterX - camX;
+        const eqY = baseGroundY + 18 - camY;
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(255, 248, 210, 0.85)';
+        // Vertical oscillation range indicator beside spring
+        ctx.beginPath();
+        ctx.moveTo(cx - 72, eqY - 42);
+        ctx.lineTo(cx - 72, eqY + 42);
+        ctx.stroke();
+        // Equilibrium dashed reference line
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.82)';
+        ctx.beginPath();
+        ctx.moveTo(cx - 82, eqY);
+        ctx.lineTo(cx + 82, eqY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (cp.type === 'spring_T') {
+          drawLabelPill(cx, eqY - 122, `m = ${cp.m} kg • k = ${cp.k} N/m`, 'center', '#38bdf8');
+          drawLabelPill(cx, eqY - 88, `T = ? s`, 'center', '#fbbf24');
+        } else {
+          drawLabelPill(cx, eqY - 122, `m = ${cp.m} kg • T = ${cp.T} s`, 'center', '#38bdf8');
+          drawLabelPill(cx, eqY - 88, `k = ? N/m`, 'center', '#fbbf24');
+        }
+        ctx.restore();
+        return;
+      }
+
+      if (cp.type === 'pendulum_T' || cp.type === 'pendulum_L') {
+        const px = cp.pivotX - camX;
+        const py = baseGroundY - 238 - camY;
+        const rPx = cp.ropeLenPx;
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255, 248, 210, 0.86)';
+        ctx.beginPath();
+        ctx.arc(px, py, rPx, Math.PI * 0.5 - 0.78, Math.PI * 0.5 + 0.78);
+        ctx.stroke();
+
+        // Dashed vertical equilibrium reference line + L radius line
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, py + rPx);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (cp.type === 'pendulum_T') {
+          drawLabelPill(px + 12, py + rPx * 0.45, `L = ${cp.L} m`, 'left', '#86efac');
+          drawLabelPill(px, py + rPx + 24, `T = ? s`, 'center', '#fbbf24');
+        } else {
+          drawLabelPill(px + 12, py + rPx * 0.45, `L = ? m`, 'left', '#fbbf24');
+          drawLabelPill(px, py + rPx + 24, `T = ${cp.T} s`, 'center', '#38bdf8');
+        }
+        ctx.restore();
+        return;
+      }
+
+      if (cp.type === 'circular_v') {
+        const cx = cp.rideCenterX - camX;
+        const cy = baseGroundY - camY - 62;
+        const rPx = 86;
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255, 245, 210, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + rPx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawLabelPill(cx + rPx * 0.5, cy - 18, `r = ${cp.r} m`);
+        drawLabelPill(cx, cy - 118, `T = ${cp.T} s`, 'center', '#38bdf8');
+        ctx.restore();
+        return;
+      }
+
+      if (cp.type === 'circular_f') {
+        const cx = cp.rideCenterX - camX;
+        const cy = baseGroundY - camY - 90;
+        const rPx = 108;
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rPx, 24, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + rPx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawLabelPill(cx + rPx * 0.45, cy - 26, `r = ${cp.r} m`);
+        drawLabelPill(cx, cy - 142, `m = ${cp.m} kg • v = ${cp.v} m/s`, 'center', '#38bdf8');
+        ctx.restore();
+        return;
+      }
+
+      const edgeScreenX = cp.worldEdgeX - camX;
+      const topScreenY = baseGroundY + (cp.id === 1 ? 0 : gameState.segments[1].yOffset) - camY;
+      const targetScreenX = (cp.type === 'find_vx' ? cp.padWorldX : cp.airbagWorldX) - camX;
+      const botScreenY = baseGroundY + (cp.id === 1 ? cp.dropPx : gameState.segments[2].yOffset) - camY;
+
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255, 245, 210, 0.88)';
+
+      const vyLineX = edgeScreenX + 16;
+      ctx.beginPath();
+      ctx.moveTo(vyLineX, topScreenY);
+      ctx.lineTo(vyLineX, botScreenY);
+      ctx.stroke();
+
+      const hxLineY = botScreenY - 12;
+      ctx.beginPath();
+      ctx.moveTo(edgeScreenX, hxLineY);
+      ctx.lineTo(targetScreenX, hxLineY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const yLabel = cp.type === 'find_vx' ? `y = h₁ − h₂ = ${cp.y} m` : `y = ${cp.y} m`;
+      drawLabelPill(vyLineX + 10, (topScreenY + botScreenY) / 2, yLabel, 'left');
+      if (cp.type === 'find_vx') {
+        drawLabelPill((edgeScreenX + targetScreenX) / 2, hxLineY - 16, `x = ${cp.x} m`);
+      } else {
+        drawLabelPill((edgeScreenX + targetScreenX) / 2, hxLineY - 16, `x = ? m`);
+      }
+      ctx.restore();
+    }
+
+    function drawPendulumVine(cp, camX, camY, baseGroundY) {
+      if (!cp) return;
+      const px = cp.pivotX - camX;
+      if (px < -320 || px > viewW + 320) return;
+      const py = baseGroundY - 238 - camY;
+
+      const isActiveCp = gameState.checkpoints[gameState.cpIndex]?.id === cp.id;
+      const isSim = isActiveCp && gameState.cpPhase === 'simulating' && (gameState.sim.mode === 'pendulum_T' || gameState.sim.mode === 'pendulum_L');
+      const theta = isSim ? gameState.sim.rideAngle : (-0.52 + Math.sin(gameState.time * 2.1 + cp.id) * 0.14);
+      const ropePx = isSim ? gameState.sim.rideRadius : cp.ropeLenPx;
+
+      const tipX = px + Math.sin(theta) * ropePx;
+      const tipY = py + Math.cos(theta) * ropePx;
+
+      // Landing pad on far bank
+      if (sprites.landingPad && cp.padWorldX) {
+        const padX = cp.padWorldX - camX;
+        const padY = baseGroundY - camY;
+        const pw = 104;
+        const ph = (sprites.landingPad.height / sprites.landingPad.width) * pw;
+        ctx.drawImage(sprites.landingPad, padX - pw / 2, padY - ph * 0.72, pw, ph);
+      }
+
+      // Draw hanging vine with thick cartoon brown outline and tropical leaves
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3e1f0d';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#4d9b36';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px - 1, py);
+      ctx.lineTo(tipX - 1, tipY);
+      ctx.stroke();
+
+      // Vine leaf tufts along the rope
+      for (const frac of [0.28, 0.56, 0.8]) {
+        const lx = px + Math.sin(theta) * (ropePx * frac);
+        const ly = py + Math.cos(theta) * (ropePx * frac);
+        const side = frac === 0.56 ? -1 : 1;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(-theta + side * 0.65);
+        ctx.fillStyle = '#65a30d';
+        ctx.strokeStyle = '#3e1f0d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(side * 9, 0, 9, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Vine knot grip loop at tip
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#3e1f0d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Overhead jungle branch anchor sprite
+      if (sprites.vineAnchor) {
+        const bw = 186;
+        const bh = (sprites.vineAnchor.height / sprites.vineAnchor.width) * bw;
+        ctx.drawImage(sprites.vineAnchor, px - bw / 2, py - bh * 0.82, bw, bh);
+      }
+
+      // Draw rider gripping the vine during swing simulation!
+      if (isSim && gameState.sim.riderOnRide) {
+        drawRider(tipX, tipY + 80, -theta * 0.55);
+      }
+    }
+
+    function drawCarouselRide(cp, camX, camY, baseGroundY) {
+      if (!cp || !sprites.carouselFrame) return;
+      const cx = cp.rideCenterX - camX;
+      if (cx < -260 || cx > viewW + 260) return;
+      const gy = baseGroundY - camY;
+
+      const isSim = gameState.cpIndex === 0 && gameState.cpPhase === 'simulating' && gameState.sim.mode === 'circular_v';
+      const angle = isSim ? gameState.sim.rideAngle : gameState.time * 0.9;
+
+      const fw = 210;
+      const fh = (sprites.carouselFrame.height / sprites.carouselFrame.width) * fw;
+      const rx = 84;
+      const ry = 10;
+
+      const horseAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+      const horseList = horseAngles.map((offset, idx) => {
+        const a = angle + offset;
+        const depth = Math.cos(a); // -1 back, +1 front
+        const xPos = cx + Math.sin(a) * rx;
+        const bob = Math.sin(a * 2 + idx) * 5;
+        const yPos = gy - 26 - depth * ry + bob;
+        return { idx, a, depth, xPos, yPos };
+      });
+
+      function renderHorse(h) {
+        if (!sprites.carouselHorse) return;
+        const hw = 64 * (0.86 + 0.14 * ((h.depth + 1) * 0.5));
+        const hh = (sprites.carouselHorse.height / sprites.carouselHorse.width) * hw;
+        ctx.save();
+        ctx.translate(h.xPos, h.yPos);
+        // Flip horse smoothly depending on orbit travel direction
+        const dir = Math.cos(h.a) >= 0 ? 1 : -1;
+        ctx.scale(dir, 1);
+        ctx.drawImage(sprites.carouselHorse, -hw / 2, -hh, hw, hh);
+        ctx.restore();
+
+        // Draw mounted rider on Horse 0 during simulation!
+        if (h.idx === 0 && isSim && gameState.sim.riderOnRide) {
+          drawRider(h.xPos, h.yPos - hh * 0.34);
+          // Tangential speed arrow v
+          ctx.save();
+          ctx.strokeStyle = '#fde047';
+          ctx.fillStyle = '#fde047';
+          ctx.lineWidth = 3;
+          const arrowDir = dir;
+          const ax1 = h.xPos;
+          const ay1 = h.yPos - hh - 16;
+          const ax2 = ax1 + arrowDir * 52;
+          ctx.beginPath();
+          ctx.moveTo(ax1, ay1);
+          ctx.lineTo(ax2, ay1);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(ax2, ay1);
+          ctx.lineTo(ax2 - arrowDir * 10, ay1 - 6);
+          ctx.lineTo(ax2 - arrowDir * 10, ay1 + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Back horses
+      horseList.filter((h) => h.depth < 0).forEach(renderHorse);
+      // Carousel frame
+      ctx.drawImage(sprites.carouselFrame, cx - fw / 2, gy - fh + 6, fw, fh);
+      // Front horses
+      horseList.filter((h) => h.depth >= 0).forEach(renderHorse);
+    }
+
+    function drawSpinningRide(cp, camX, camY, baseGroundY) {
+      if (!cp || !sprites.spinTower) return;
+      const cx = cp.rideCenterX - camX;
+      if (cx < -280 || cx > viewW + 280) return;
+      const gy = baseGroundY - camY;
+
+      const isSim = gameState.cpIndex === 1 && gameState.cpPhase === 'simulating' && gameState.sim.mode === 'circular_f';
+      const angle = isSim ? gameState.sim.rideAngle : gameState.time * 1.1;
+
+      const tw = 164;
+      const th = (sprites.spinTower.height / sprites.spinTower.width) * tw;
+      const crownY = gy - th * 0.72;
+
+      let orbitRadius = 104;
+      let snapped = false;
+      if (isSim) {
+        const s = gameState.sim;
+        if (s.studentVal < cp.answer && !s.passed) {
+          if (s.elapsed >= 1.0) snapped = true;
+          else if (s.elapsed >= 0.35) orbitRadius = 104 * (1 + (s.elapsed - 0.35) * 0.65);
+        } else if (s.studentVal > cp.answer && !s.passed && s.elapsed >= 0.35) {
+          orbitRadius = 104 * Math.max(0.2, 1 - (s.elapsed - 0.35) * 1.15);
+        }
+      }
+
+      const chairAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+      const chairs = chairAngles.map((offset, idx) => {
+        const a = angle + offset;
+        const depth = Math.cos(a);
+        const rUse = (idx === 0 && isSim) ? orbitRadius : 104;
+        const xPos = cx + Math.sin(a) * rUse;
+        const yPos = gy - 88 - depth * 14;
+        return { idx, a, depth, xPos, yPos };
+      });
+
+      function renderChair(ch) {
+        if (!sprites.spinChair) return;
+        const cw = 48 * (0.86 + 0.14 * ((ch.depth + 1) * 0.5));
+        const chH = (sprites.spinChair.height / sprites.spinChair.width) * cw;
+        const anchorX = cx + Math.sin(ch.a) * 52;
+        const anchorY = crownY;
+
+        // Suspension cable (turns red/hidden if snapped)
+        if (!(ch.idx === 0 && snapped)) {
+          ctx.save();
+          ctx.strokeStyle = (ch.idx === 0 && isSim && !gameState.sim.passed) ? '#f87171' : '#3e1f0d';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(anchorX, anchorY);
+          ctx.lineTo(ch.xPos, ch.yPos - chH * 0.45);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (ch.idx === 0 && isSim && gameState.sim.riderOnRide) {
+          drawRider(ch.xPos, ch.yPos + 14);
+        }
+
+        ctx.save();
+        ctx.translate(ch.xPos, ch.yPos);
+        const dir = Math.cos(ch.a) >= 0 ? 1 : -1;
+        ctx.scale(dir, 1);
+        ctx.drawImage(sprites.spinChair, -cw / 2, -chH / 2, cw, chH);
+        ctx.restore();
+
+        // Centripetal force arrow pointing inward toward center tower
+        if (ch.idx === 0 && isSim && gameState.sim.riderOnRide) {
+          const dx = cx - ch.xPos;
+          if (Math.abs(dx) > 26) {
+            const sign = Math.sign(dx);
+            ctx.save();
+            ctx.strokeStyle = gameState.sim.passed ? '#38bdf8' : '#fb923c';
+            ctx.fillStyle = gameState.sim.passed ? '#38bdf8' : '#fb923c';
+            ctx.lineWidth = 3.5;
+            const ay = ch.yPos - 14;
+            const ax1 = ch.xPos;
+            const ax2 = ch.xPos + sign * Math.min(62, Math.abs(dx) * 0.72);
+            ctx.beginPath();
+            ctx.moveTo(ax1, ay);
+            ctx.lineTo(ax2, ay);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(ax2, ay);
+            ctx.lineTo(ax2 - sign * 10, ay - 6);
+            ctx.lineTo(ax2 - sign * 10, ay + 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      chairs.filter((c) => c.depth < 0).forEach(renderChair);
+      ctx.drawImage(sprites.spinTower, cx - tw / 2, gy - th + 6, tw, th);
+      chairs.filter((c) => c.depth >= 0).forEach(renderChair);
+    }
+
+    function drawGiantSpringPlatform(cp, camX, camY, baseGroundY) {
+      if (!cp) return;
+      const cx = cp.springCenterX - camX;
+      if (cx < -320 || cx > viewW + 320) return;
+
+      const isActiveCp = gameState.checkpoints[gameState.cpIndex]?.id === cp.id;
+      const isSim = isActiveCp && gameState.cpPhase === 'simulating' && (gameState.sim.mode === 'spring_T' || gameState.sim.mode === 'spring_k');
+
+      // Gentle idle breathing oscillation when waiting; live physics displacement during simulation
+      const dispY = isSim ? (gameState.sim.springDispY || 0) : Math.sin(gameState.time * 2.6 + cp.id) * 7;
+      const restY = baseGroundY + 18 - camY;
+      const platTopY = restY + dispY;
+      const anchorY = baseGroundY + 148 - camY;
+
+      // Landing pad on far catwalk edge
+      if (sprites.landingPad && cp.padWorldX) {
+        const padX = cp.padWorldX - camX;
+        const padY = baseGroundY - camY;
+        const pw = 104;
+        const ph = (sprites.landingPad.height / sprites.landingPad.width) * pw;
+        ctx.drawImage(sprites.landingPad, padX - pw / 2, padY - ph * 0.72, pw, ph);
+      }
+
+      ctx.save();
+      // Heavy riveted anchor base at bottom of factory pit
+      const baseW = 132;
+      const baseH = 26;
+      ctx.fillStyle = '#5b4b7a';
+      ctx.strokeStyle = '#3e1f0d';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(cx - baseW / 2, anchorY - 6, baseW, baseH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Anchor rivets
+      ctx.fillStyle = '#fef3c7';
+      for (const rx of [-44, 0, 44]) {
+        ctx.beginPath();
+        ctx.arc(cx + rx, anchorY + 7, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dynamic zig-zag industrial steel coil spring from anchorY up to platTopY + 18
+      const coilBottom = anchorY - 4;
+      const coilTop = Math.min(coilBottom - 20, platTopY + 18);
+      const turns = 6;
+      const coilHalfW = 36;
+      const stepY = (coilBottom - coilTop) / turns;
+
+      function traceCoilPath() {
+        ctx.beginPath();
+        ctx.moveTo(cx, coilBottom);
+        for (let i = 0; i < turns; i++) {
+          const y1 = coilBottom - (i + 0.25) * stepY;
+          const y2 = coilBottom - (i + 0.75) * stepY;
+          const y3 = coilBottom - (i + 1) * stepY;
+          ctx.lineTo(cx - coilHalfW, y1);
+          ctx.lineTo(cx + coilHalfW, y2);
+          if (i === turns - 1) ctx.lineTo(cx, coilTop);
+          else ctx.lineTo(cx, y3);
+        }
+      }
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Thick dark brown cartoon outline
+      ctx.strokeStyle = '#3e1f0d';
+      ctx.lineWidth = 15;
+      traceCoilPath();
+      ctx.stroke();
+      // Main metallic pastel-steel coil fill
+      ctx.strokeStyle = isSim && !gameState.sim.passed ? '#f87171' : '#a5b4fc';
+      ctx.lineWidth = 8.5;
+      traceCoilPath();
+      ctx.stroke();
+      // Glossy specular highlight on coil
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 2.6;
+      traceCoilPath();
+      ctx.stroke();
+
+      // Heavy industrial spring platform deck on top of coil
+      const pw = 128;
+      const ph = 26;
+      const px = cx - pw / 2;
+      const py = platTopY - 4;
+
+      const deckGrad = ctx.createLinearGradient(0, py, 0, py + ph);
+      deckGrad.addColorStop(0, '#fff4d4');
+      deckGrad.addColorStop(0.42, '#fbbf24');
+      deckGrad.addColorStop(1, '#d97706');
+      ctx.fillStyle = deckGrad;
+      ctx.strokeStyle = '#3e1f0d';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Hazard diagonal stripes across the lower half of platform deck
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(px + 2, py + 11, pw - 4, ph - 13, 6);
+      ctx.clip();
+      ctx.fillStyle = '#3e1f0d';
+      for (let sx = px - 14; sx < px + pw + 14; sx += 18) {
+        ctx.beginPath();
+        ctx.moveTo(sx, py + ph);
+        ctx.lineTo(sx + 8, py + ph);
+        ctx.lineTo(sx + 16, py + 9);
+        ctx.lineTo(sx + 8, py + 9);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Glossy top highlight bar on platform
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.beginPath();
+      ctx.roundRect(px + 8, py + 3, pw - 16, 4, 2);
+      ctx.fill();
+
+      // Cute gear badge mounted in the middle of the platform
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#3e1f0d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, py + ph * 0.5, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(cx, py + ph * 0.5, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Draw rider standing/bouncing on top of the spring platform during simulation!
+      if (isSim && gameState.sim.riderOnRide) {
+        drawRider(cx, platTopY);
+      }
+    }
+
+    function render() {
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      let shakeX = 0;
+      let shakeY = 0;
+      if (gameState.shakeTimer > 0) {
+        const mag = gameState.shakeIntensity * (gameState.shakeTimer / 0.35);
+        shakeX = (Math.random() - 0.5) * 2 * mag;
+        shakeY = (Math.random() - 0.5) * 2 * mag;
+      }
+      ctx.translate(shakeX, shakeY);
+
+      const baseGroundY = getBaseGroundY();
+      const camX = gameState.cameraX;
+      const camY = gameState.cameraY;
+      const isParkScene = gameState.screen !== 'map' && gameState.levelId === 2;
+      const isJungleScene = gameState.screen !== 'map' && gameState.levelId === 3;
+      const isFactoryScene = gameState.screen !== 'map' && gameState.levelId === 4;
+      const groundTheme = isFactoryScene ? 'factory' : (isJungleScene ? 'jungle' : (isParkScene ? 'park' : 'default'));
+
+      // 1. Sky Gradient (Pastel Factory Dusk / Tropical Golden-Mist Jungle / Twilight Park / Sunset City)
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+      if (isFactoryScene) {
+        skyGrad.addColorStop(0, '#231942');
+        skyGrad.addColorStop(0.36, '#5e417d');
+        skyGrad.addColorStop(0.66, '#b86b9e');
+        skyGrad.addColorStop(0.88, '#f4a68e');
+        skyGrad.addColorStop(1, '#fde0b6');
+      } else if (isJungleScene) {
+        skyGrad.addColorStop(0, '#163846');
+        skyGrad.addColorStop(0.35, '#2b6a68');
+        skyGrad.addColorStop(0.66, '#7cb89a');
+        skyGrad.addColorStop(0.9, '#f3cf83');
+        skyGrad.addColorStop(1, '#ffe7ad');
+      } else if (isParkScene) {
+        skyGrad.addColorStop(0, '#1e1446');
+        skyGrad.addColorStop(0.36, '#6a2d78');
+        skyGrad.addColorStop(0.68, '#dc6289');
+        skyGrad.addColorStop(0.9, '#ffaf7c');
+        skyGrad.addColorStop(1, '#ffd4a3');
+      } else {
+        skyGrad.addColorStop(0, '#2a184b');
+        skyGrad.addColorStop(0.38, '#7a3572');
+        skyGrad.addColorStop(0.68, '#df6c87');
+        skyGrad.addColorStop(0.9, '#ffb580');
+        skyGrad.addColorStop(1, '#ffd9a8');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(-16, -16, viewW + 32, viewH + 32);
+
+      // Subtle twilight stars for amusement park sunset/twilight atmosphere
+      if (isParkScene) {
+        ctx.save();
+        for (let i = 0; i < 16; i++) {
+          const sx = ((i * 197 + 43) % Math.max(320, viewW));
+          const sy = 22 + ((i * 73) % Math.max(80, Math.round(viewH * 0.28)));
+          const tw = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(gameState.time * 2.4 + i));
+          ctx.fillStyle = `rgba(255, 248, 220, ${tw.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 3 === 0 ? 2.1 : 1.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Soft glowing sun / twilight moon
+      const sunX = viewW * (isParkScene ? 0.68 : isFactoryScene ? 0.66 : 0.64);
+      const sunY = viewH * (isJungleScene ? 0.26 : isParkScene ? 0.28 : isFactoryScene ? 0.30 : 0.32);
+      const sunHalo = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, Math.min(viewW, viewH) * 0.34);
+      sunHalo.addColorStop(0, 'rgba(255, 245, 196, 0.96)');
+      sunHalo.addColorStop(0.22, isJungleScene ? 'rgba(255, 232, 165, 0.58)' : isFactoryScene ? 'rgba(254, 215, 170, 0.60)' : 'rgba(255, 214, 145, 0.62)');
+      sunHalo.addColorStop(0.55, isJungleScene ? 'rgba(186, 230, 175, 0.18)' : isFactoryScene ? 'rgba(216, 180, 254, 0.22)' : 'rgba(255, 160, 130, 0.2)');
+      sunHalo.addColorStop(1, 'rgba(255, 160, 130, 0)');
+      ctx.fillStyle = sunHalo;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, Math.min(viewW, viewH) * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 247, 205, 0.92)';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, Math.max(28, viewH * 0.06), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle drifting clouds (or pastel steam puffs for factory)
+      ctx.save();
+      ctx.fillStyle = isFactoryScene
+        ? 'rgba(245, 224, 255, 0.26)'
+        : isJungleScene
+          ? 'rgba(235, 250, 226, 0.26)'
+          : 'rgba(255, 214, 198, 0.3)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 380 - camX * 0.06 + gameState.time * 12) % (viewW + 280)) - 140;
+        const cy = viewH * (0.14 + (i % 2) * 0.11);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 68, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 32, cy - 10, 42, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 2. Far Layer (parallax 0.15)
+      const horizonY = Math.round(baseGroundY + 95 - camY * 0.15);
+      const farCanvas = isFactoryScene
+        ? (factoryFarLayerCanvas || farLayerCanvas)
+        : isJungleScene
+          ? (jungleFarLayerCanvas || farLayerCanvas)
+          : isParkScene
+            ? (parkFarLayerCanvas || farLayerCanvas)
+            : farLayerCanvas;
+      drawWrappedLayer(farCanvas, camX * 0.15, horizonY, 0.96);
+
+      const farBandTop = horizonY - 26;
+      const farBandGrad = ctx.createLinearGradient(0, farBandTop, 0, viewH + 32);
+      if (isFactoryScene) {
+        farBandGrad.addColorStop(0, 'rgba(116, 78, 134, 0.90)');
+        farBandGrad.addColorStop(0.25, '#68457e');
+        farBandGrad.addColorStop(0.65, '#4b3161');
+        farBandGrad.addColorStop(1, '#2f1e42');
+      } else if (isJungleScene) {
+        farBandGrad.addColorStop(0, 'rgba(72, 108, 114, 0.88)');
+        farBandGrad.addColorStop(0.25, '#4b747a');
+        farBandGrad.addColorStop(0.65, '#34555b');
+        farBandGrad.addColorStop(1, '#1f363c');
+      } else {
+        farBandGrad.addColorStop(0, 'rgba(154, 96, 138, 0.88)');
+        farBandGrad.addColorStop(0.22, '#8b567e');
+        farBandGrad.addColorStop(0.6, '#694066');
+        farBandGrad.addColorStop(1, '#4a2c4f');
+      }
+      ctx.fillStyle = farBandGrad;
+      ctx.fillRect(-16, farBandTop, viewW + 32, viewH - farBandTop + 48);
+
+      // 3. Mid Layer (parallax 0.4)
+      const midBaseY = Math.round(baseGroundY + ((isParkScene || isJungleScene || isFactoryScene) ? 10 : Math.max(120, Math.round(viewH * 0.22))) - camY * 0.35);
+      const midCanvas = isFactoryScene
+        ? (factoryMidLayerCanvas || midLayerCanvas)
+        : isJungleScene
+          ? (jungleMidLayerCanvas || midLayerCanvas)
+          : isParkScene
+            ? (parkMidLayerCanvas || midLayerCanvas)
+            : midLayerCanvas;
+      drawWrappedLayer(midCanvas, camX * 0.4, midBaseY, 1.0);
+
+      const midBandTop = midBaseY - 12;
+      const midBandGrad = ctx.createLinearGradient(0, midBandTop, 0, viewH + 32);
+      if (isFactoryScene) {
+        midBandGrad.addColorStop(0, 'rgba(130, 92, 148, 0.92)');
+        midBandGrad.addColorStop(0.28, '#5f4378');
+        midBandGrad.addColorStop(1, '#33224a');
+      } else if (isJungleScene) {
+        midBandGrad.addColorStop(0, 'rgba(84, 126, 104, 0.92)');
+        midBandGrad.addColorStop(0.28, '#47735c');
+        midBandGrad.addColorStop(1, '#234237');
+      } else {
+        midBandGrad.addColorStop(0, 'rgba(162, 108, 128, 0.92)');
+        midBandGrad.addColorStop(0.25, '#7e506b');
+        midBandGrad.addColorStop(1, '#492b48');
+      }
+      ctx.fillStyle = midBandGrad;
+      ctx.fillRect(-16, midBandTop, viewW + 32, viewH - midBandTop + 48);
+
+      // Soft atmospheric fog band blending the base of the background elements
+      const fogTop = midBaseY - 140;
+      const fogGrad = ctx.createLinearGradient(0, fogTop, 0, midBaseY + 90);
+      if (isFactoryScene) {
+        fogGrad.addColorStop(0, 'rgba(248, 206, 224, 0)');
+        fogGrad.addColorStop(0.52, 'rgba(248, 202, 200, 0.32)');
+        fogGrad.addColorStop(1, 'rgba(196, 152, 204, 0.22)');
+      } else if (isJungleScene) {
+        fogGrad.addColorStop(0, 'rgba(218, 244, 204, 0)');
+        fogGrad.addColorStop(0.52, 'rgba(226, 244, 200, 0.32)');
+        fogGrad.addColorStop(1, 'rgba(166, 210, 184, 0.20)');
+      } else {
+        fogGrad.addColorStop(0, 'rgba(255, 198, 166, 0)');
+        fogGrad.addColorStop(0.52, 'rgba(255, 206, 174, 0.36)');
+        fogGrad.addColorStop(1, 'rgba(220, 164, 162, 0.22)');
+      }
+      ctx.fillStyle = fogGrad;
+      ctx.fillRect(-16, fogTop, viewW + 32, viewH - fogTop + 48);
+
+      // 4. Ground & Gameplay World (parallax 1.0)
+      if (gameState.screen === 'map') {
+        drawSegmentGround({ x1: camX - 200, x2: camX + viewW + 400, yOffset: 0 }, camX, 0, baseGroundY, 'default');
+        const origR = gameState.rider;
+        const savedX = origR.x;
+        const savedY = origR.y;
+        const savedPose = origR.pose;
+        origR.x = camX + viewW * 0.22;
+        origR.y = 0;
+        origR.pose = 'run';
+        drawRider(viewW * 0.22, baseGroundY);
+        origR.x = savedX;
+        origR.y = savedY;
+        origR.pose = savedPose;
+      } else {
+        // Shimmering emerald-teal jungle river running beneath ravines in Level 3
+        if (isJungleScene) {
+          const waterTop = Math.round(baseGroundY + 76 - camY);
+          const jWater = ctx.createLinearGradient(0, waterTop, 0, viewH + 20);
+          jWater.addColorStop(0, '#2aa89c');
+          jWater.addColorStop(0.45, '#197876');
+          jWater.addColorStop(1, '#0e474d');
+          ctx.fillStyle = jWater;
+          ctx.fillRect(-16, waterTop, viewW + 32, viewH - waterTop + 40);
+
+          ctx.fillStyle = 'rgba(204, 251, 241, 0.45)';
+          ctx.fillRect(-16, waterTop, viewW + 32, 3);
+          for (let wx = Math.floor(camX / 90) * 90; wx < camX + viewW + 120; wx += 90) {
+            const rx = wx - camX + Math.sin(gameState.time * 2.5 + wx * 0.03) * 10;
+            ctx.fillStyle = 'rgba(167, 243, 208, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(rx, waterTop + 18, 22, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
+            ctx.beginPath();
+            ctx.ellipse(rx + 42, waterTop + 36, 16, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (isFactoryScene) {
+          // Deep factory pit floor & warm amber safety glow beneath giant spring pits
+          const pitTop = Math.round(baseGroundY + 132 - camY);
+          const pitGrad = ctx.createLinearGradient(0, pitTop, 0, viewH + 20);
+          pitGrad.addColorStop(0, '#2d2148');
+          pitGrad.addColorStop(0.5, '#1e1634');
+          pitGrad.addColorStop(1, '#130d24');
+          ctx.fillStyle = pitGrad;
+          ctx.fillRect(-16, pitTop, viewW + 32, viewH - pitTop + 40);
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.fillRect(-16, pitTop, viewW + 32, 3);
+        }
+
+        for (const seg of gameState.segments) {
+          drawSegmentGround(seg, camX, camY, baseGroundY, groundTheme);
+        }
+
+        const cp1 = gameState.checkpoints[0];
+        const cp2 = gameState.checkpoints[1];
+
+        if (isFactoryScene) {
+          // Level 4 Giant Industrial Spring Platforms
+          drawGiantSpringPlatform(cp1, camX, camY, baseGroundY);
+          drawGiantSpringPlatform(cp2, camX, camY, baseGroundY);
+        } else if (isJungleScene) {
+          // Level 3 Pendulum Vine Swings across jungle ravines
+          drawPendulumVine(cp1, camX, camY, baseGroundY);
+          drawPendulumVine(cp2, camX, camY, baseGroundY);
+        } else if (!isParkScene) {
+          if (cp1 && sprites.landingPad) {
+            const px = cp1.padWorldX - camX;
+            const py = baseGroundY + cp1.dropPx - camY;
+            const pw = 116;
+            const ph = (sprites.landingPad.height / sprites.landingPad.width) * pw;
+            ctx.drawImage(sprites.landingPad, px - pw / 2, py - ph * 0.72, pw, ph);
+          }
+
+          if (cp2 && sprites.airbag) {
+            const ax = cp2.airbagWorldX - camX;
+            const ay = baseGroundY + gameState.segments[2].yOffset - camY;
+            const aw = 128;
+            const ah = (sprites.airbag.height / sprites.airbag.width) * aw;
+            const awaitingCp2 = gameState.cpIndex === 1 && gameState.cpPhase === 'question';
+            ctx.save();
+            if (awaitingCp2) ctx.globalAlpha = 0.35;
+            ctx.drawImage(sprites.airbag, ax - aw / 2, ay - ah + 8, aw, ah);
+            ctx.restore();
+          }
+        } else {
+          // Level 2 Carousel (CP1) & Spinning Swing Ride (CP2)
+          drawCarouselRide(cp1, camX, camY, baseGroundY);
+          drawSpinningRide(cp2, camX, camY, baseGroundY);
+        }
+
+        // Finish Line Flag
+        const lastSegY = gameState.segments[gameState.segments.length - 1]?.yOffset || 0;
+        const fx = gameState.finishX - camX;
+        const fy = baseGroundY + lastSegY - camY;
+        if (fx > -80 && fx < viewW + 80) {
+          ctx.save();
+          ctx.fillStyle = '#3e1f0d';
+          ctx.fillRect(fx - 4, fy - 132, 8, 134);
+          ctx.fillStyle = '#22c55e';
+          ctx.strokeStyle = '#3e1f0d';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(fx + 2, fy - 130, 82, 42, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = '700 16px "Chakra Petch", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('เส้นชัย!', fx + 43, fy - 109);
+          ctx.restore();
+        }
+
+        // Spring Ramps
+        if (sprites.springRamp) {
+          for (const sr of gameState.springRamps) {
+            const sx = sr.x - camX;
+            if (sx < -100 || sx > viewW + 100) continue;
+            const sy = baseGroundY + sr.yOffset - camY;
+            const sw = 84;
+            const sh = (sprites.springRamp.height / sprites.springRamp.width) * sw;
+            const bounce = sr.bounceTimer > 0 ? (1 + Math.sin(sr.bounceTimer * 28) * 0.25) : 1;
+            ctx.save();
+            ctx.translate(sx, sy + 4);
+            ctx.scale(1 / Math.sqrt(bounce), bounce);
+            ctx.drawImage(sprites.springRamp, -sw / 2, -sh, sw, sh);
+            ctx.restore();
+          }
+        }
+
+        // Crates, Fallen Logs & Factory Crates
+        for (const cr of gameState.crates) {
+          const isLog = cr.kind === 'log';
+          const isFactoryCrate = cr.kind === 'factory_crate';
+          const obsImg = isLog
+            ? (sprites.fallenLog || sprites.crate)
+            : isFactoryCrate
+              ? (sprites.factoryCrate || sprites.crate)
+              : sprites.crate;
+          if (!obsImg) continue;
+          const cx = cr.x - camX;
+          if (cx < -110 || cx > viewW + 110) continue;
+          const cy = baseGroundY + cr.yOffset - camY;
+          const cw = isLog ? 100 : 64;
+          const ch = (obsImg.height / obsImg.width) * cw;
+          ctx.save();
+          if (cr.wobble > 0) {
+            ctx.translate(cx, cy);
+            ctx.rotate(Math.sin(cr.wobble * 40) * 0.16);
+            ctx.drawImage(obsImg, -cw / 2, -ch + 5, cw, ch);
+          } else {
+            ctx.drawImage(obsImg, cx - cw / 2, cy - ch + 5, cw, ch);
+          }
+          ctx.restore();
+        }
+
+        // Coins with soft yellow glow & spin animation
+        const coinFrame = Math.floor(gameState.time * 10) % Math.max(1, sprites.coins.length);
+        const coinImg = sprites.coins[coinFrame];
+        if (coinImg) {
+          for (const c of gameState.coins) {
+            if (c.collected) continue;
+            const cx = c.x - camX;
+            if (cx < -60 || cx > viewW + 60) continue;
+            const bob = Math.sin(gameState.time * 4.5 + c.bobPhase) * 4;
+            const cy = baseGroundY + c.yOffset - camY + bob;
+
+            const glow = ctx.createRadialGradient(cx, cy, 3, cx, cy, 28);
+            glow.addColorStop(0, c.fromSpring ? 'rgba(125, 211, 252, 0.78)' : 'rgba(254, 240, 138, 0.72)');
+            glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.drawImage(coinImg, cx - 21, cy - 21, 42, 42);
+          }
+        }
+
+        // Simulation dotted trajectory trail
+        if (gameState.sim.trail.length > 0) {
+          ctx.save();
+          ctx.fillStyle = '#fef08a';
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 2;
+          for (const pt of gameState.sim.trail) {
+            const tx = pt.x - camX;
+            const ty = baseGroundY + pt.y - camY - 36;
+            ctx.beginPath();
+            ctx.arc(tx, ty, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Measurement guides when at checkpoint
+        if (gameState.cpIndex < 2) {
+          drawMeasurementGuides(gameState.checkpoints[gameState.cpIndex], camX, camY, baseGroundY);
+        }
+
+        // Rider (drawn separately unless currently seated inside carousel/swing ride/vine/spring)
+        if (!gameState.sim.riderOnRide) {
+          drawRider(gameState.rider.x - camX, baseGroundY + gameState.rider.y - camY);
+        }
+
+        // Particles
+        for (const p of gameState.particles) {
+          const px = p.x - camX;
+          const py = p.y - camY;
+          const a = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(px, py, p.size * (p.kind === 'dust' ? 1.4 - a * 0.4 : a), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating texts
+        for (const ft of gameState.floatingTexts) {
+          const fx2 = ft.x - camX;
+          const fy2 = ft.y - camY;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ft.life * 1.6);
+          ctx.font = '700 18px "Chakra Petch", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#3e1f0d';
+          ctx.lineWidth = 4;
+          ctx.strokeText(ft.text, fx2, fy2);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, fx2, fy2);
+          ctx.restore();
+        }
+      }
+
+      // 5. Foreground Occluders (parallax 1.7) — compact, 60% opacity, strictly along bottom edge
+      const activeBush = isFactoryScene
+        ? (factoryBushLayerCanvas || bushLayerCanvas)
+        : isJungleScene
+          ? (jungleBushLayerCanvas || bushLayerCanvas)
+          : bushLayerCanvas;
+      if (activeBush) {
+        const bushScale = Math.min(1, Math.max(0.6, (viewH - baseGroundY) / 250));
+        const bw = activeBush.width * bushScale;
+        const bh = activeBush.height * bushScale;
+        const scrollX = camX * 1.7;
+        const startX = -((scrollX % bw + bw) % bw);
+        ctx.save();
+        ctx.globalAlpha = 0.6;
+        for (let x = startX; x < viewW; x += bw) {
+          ctx.drawImage(activeBush, Math.round(x), Math.round(viewH + 6 - bh), bw, bh);
+        }
+        ctx.restore();
+      }
+
+      // 6. Confetti (Victory)
+      for (const c of gameState.confetti) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+      }
+
+      // 7. Subtle Screen-Edge Vignette
+      const vig = ctx.createRadialGradient(
+        viewW * 0.5,
+        viewH * 0.5,
+        Math.min(viewW, viewH) * 0.36,
+        viewW * 0.5,
+        viewH * 0.5,
+        Math.hypot(viewW, viewH) * 0.62
+      );
+      vig.addColorStop(0, 'rgba(20, 8, 35, 0)');
+      vig.addColorStop(1, 'rgba(20, 8, 35, 0.36)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(-16, -16, viewW + 32, viewH + 32);
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 13. MAIN 60 FPS LOOP & WINDOW.GAME DEBUG HANDLE
+    // =========================================================================
+    let lastTs = 0;
+    function frameLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      updateGame(dt);
+      render();
+      requestAnimationFrame(frameLoop);
+    }
+
+    window.game = {
+      get state() {
+        return {
+          screen: gameState.screen,
+          score: saveData.totalCoins,
+          lives: gameState.hearts,
+          level: gameState.levelId,
+          checkpoint: gameState.cpIndex + 1,
+          cpPhase: gameState.cpPhase,
+          player: {
+            x: Math.round(gameState.rider.x),
+            y: Math.round(gameState.rider.y),
+            pose: gameState.rider.pose,
+            grounded: gameState.rider.grounded,
+          },
+          checkpointData: gameState.checkpoints[gameState.cpIndex]
+            ? {
+                answer: gameState.checkpoints[gameState.cpIndex].answer,
+                unit: gameState.checkpoints[gameState.cpIndex].unit,
+              }
+            : null,
+        };
+      },
+      sim(seconds) {
+        const steps = Math.max(1, Math.round(seconds * 60));
+        const dt = seconds / steps;
+        for (let i = 0; i < steps; i++) updateGame(dt);
+        render();
+      },
+      pause() {
+        gameState.paused = true;
+      },
+      resume() {
+        gameState.paused = false;
+      },
+    };
+
+    // =========================================================================
+    // 14. BOOTSTRAP
+    // =========================================================================
+    async function boot() {
+      applyAudioMuteState();
+      renderMapCards();
+      updateHud();
+
+      await Promise.all([
+        loadAllAssets(),
+        hydratePlatformStorage(),
+        document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
+      ]);
+
+      renderMapCards();
+      updateHud();
+      requestAnimationFrame(frameLoop);
+    }
+
+    window.__RUNNER = { get saveData() { return saveData; }, get gameState() { return gameState; }, persistSave: persistSave, renderMapCards: renderMapCards, updateHud: updateHud, startLevel: startLevel };
+    boot();
+  })();
+  </script>
+</body>
+</html>

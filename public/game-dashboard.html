@@ -21,6 +21,7 @@ input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(1
 .btn-soft{border:none;background:var(--soft);color:var(--primary-d);font-weight:500;padding:8px 14px;border-radius:10px;text-decoration:none;display:inline-block}
 .btn-soft:hover{background:#ECE9FF}
 .btn-ghost{background:var(--bg);color:#666;border:none;padding:8px 14px;border-radius:10px}
+.btn-ghost.on{background:#7c3aed;color:#fff}
 .muted{color:var(--muted);font-size:13px}
 #loginPage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#F5F5F7,#EDE9FE)}
 .login-box{width:100%;max-width:380px;padding:30px 26px}
@@ -74,6 +75,7 @@ tr.st:hover{background:var(--soft);cursor:pointer}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.3s;z-index:30}
 .toast.show{opacity:1}
 </style>
+<script src="/game2/gen2.js"></script>
 </head>
 <body>
 <div id="loginPage">
@@ -222,6 +224,7 @@ function process(r){
   var lv=+row[ix.level],cp=+row[ix.cp],att=+row[ix.attempt]||0,ev=row[ix.event],t=String(row[ix.timestamp]);
   var L=s.lv[lv]||(s.lv[lv]={best:0,code:'',att:0,cpOk:{},n:0,fail:0,hint:0,ans:[],started:true});
   var tt=parseT(t);if(tt>s.lastT){s.lastT=tt;s.last=t}
+  var cd=String(row[ix.code]||'');if(cd==='v2'||cd.indexOf('V2-')===0){L.v2=L.v2||{};L.v2[att]=1}
   if(att>L.att){L.att=att}
   if(ev==='answer'){var ok=String(row[ix.ok])==='1',a=+row[ix.answer],c=+row[ix.correct],h=String(row[ix.hint])==='1';
    L.n++;s.n++;if(!ok){L.fail++;s.fail++}if(h){L.hint++;s.hint++}
@@ -283,12 +286,15 @@ function renderTable(){var q=$('q').value.trim();var list=Object.values(D.stu).f
  $('tbl').innerHTML='<tr><th>ห้อง</th><th class="c">เลขที่</th><th>ชื่อ</th>'+LEVELS.map(function(l){return '<th class="c">'+l.icon+' '+l.n+'</th>'}).join('')+'<th class="c">ตอบ</th><th class="c">พลาด</th><th class="c">คำใบ้</th><th>ล่าสุด</th></tr>'+
   list.map(function(s){return '<tr class="st" onclick="openStu(\''+s.id+'\')"><td>'+esc(s.room)+'</td><td class="c">'+s.no+'</td><td>'+esc(s.name)+'</td>'+[1,2,3,4].map(function(n){return '<td class="c">'+cell(s.lv[n])+'</td>'}).join('')+
    '<td class="c">'+(s.n||'')+'</td><td class="c">'+(s.fail?'<span class="pill pf">'+s.fail+'</span>':'')+'</td><td class="c">'+(s.hint||'')+'</td><td class="mini">'+esc(s.last||'')+'</td></tr>'}).join('');}
+var KEYV2=(function(){try{return localStorage.getItem('gd_keyv2')!=='0'}catch(e){return true}})();
+function setKeyV2(v,id){KEYV2=v;try{localStorage.setItem('gd_keyv2',v?'1':'0')}catch(e){}openStu(id)}
 function openStu(id){var s=D.stu[id],d=$('drawer');
  var h='<button class="btn-ghost" style="float:right" onclick="$(\'drawer\').className=\'\'">✕ ปิด</button><h3>'+esc(s.name)+'</h3><div class="muted">'+esc(s.room)+' เลขที่ '+s.no+' · เลขประจำตัว '+esc(s.id)+'</div>';
+ if(window.GEN2)h+='<div class="mini" style="margin:6px 0">เฉลยของ: <button class="btn-ghost'+(KEYV2?' on':'')+'" onclick="setKeyV2(true,\''+esc(s.id)+'\')">🆕 เกมใหม่ (/game2)</button> <button class="btn-ghost'+(KEYV2?'':' on')+'" onclick="setKeyV2(false,\''+esc(s.id)+'\')">เกมเดิม (/game)</button> <span class="mini">· รอบที่เล่นแล้วจะเลือกให้ตามเกมที่เล่นจริง</span></div>';
  LEVELS.forEach(function(l){var L=s.lv[l.n];h+='<div class="lvh" style="background:'+LVC[l.n]+'">'+l.icon+' ด่าน '+l.n+' '+l.name+' · '+(L?(L.best?'ผ่าน '+'★'.repeat(L.best)+' '+esc(L.code):'ยังไม่ผ่าน'):'ยังไม่เริ่ม')+'</div>';
   var atts=L?uniq(L.ans.map(function(a){return String(a.att)}).concat([String(L.att)])):['0'];
-  atts.forEach(function(at){var P=genParams(l.n,s.id,s.room,String(s.no),+at);
-   h+='<div class="mini" style="margin:6px 0 2px">รอบที่ '+at+'</div><table><tr><th>จุด</th><th>เฉลย</th><th>คำตอบนักเรียน</th></tr>'+P.map(function(c,i){
+  atts.forEach(function(at){var v2=L&&L.v2?!!L.v2[at]:(L&&L.ans.length?false:KEYV2);if(L&&!L.ans.length&&!L.v2)v2=KEYV2;var P=(v2&&window.GEN2)?GEN2.params(l.n,s.room,String(s.no),+at):genParams(l.n,s.id,s.room,String(s.no),+at);
+   h+='<div class="mini" style="margin:6px 0 2px">รอบที่ '+at+(v2?' · เกมใหม่':' · เกมเดิม')+'</div><table><tr><th>จุด</th><th>เฉลย</th><th>คำตอบนักเรียน</th></tr>'+P.map(function(c,i){
     var as=L?L.ans.filter(function(a){return a.att==at&&a.cp===i}):[];
     return '<tr><td style="width:34%"><b>'+(i+1)+'. '+c.title+'</b><div class="mini">'+c.q.replace(/<[^>]+>/g,'')+'</div></td><td style="width:26%"><span class="ans">'+fx(c.ans,3)+' '+c.unit+'</span><div class="mini">'+c.sol.join('<br>')+'</div></td><td>'+
      (as.length?as.map(function(a){return '<div class="'+(a.ok?'ok':'bad')+'">'+(a.ok?'✓ ':'✗ ')+fx(a.a,3)+' '+c.unit+(a.h?' <span class="tag">ใช้คำใบ้</span>':'')+'</div><div class="mini">'+esc(a.t)+'</div>'}).join(''):'<span class="mini">–</span>')+'</td></tr>'}).join('')+'</table>'})});

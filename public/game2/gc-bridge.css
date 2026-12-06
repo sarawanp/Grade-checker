@@ -1,0 +1,18 @@
+.gc-ov{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(40,20,70,.55);backdrop-filter:blur(4px);font-family:inherit;padding:16px}
+.gc-card{background:#fff8ec;border:5px solid #7c3aed;border-radius:28px;box-shadow:0 10px 0 #4c1d95,0 18px 40px rgba(0,0,0,.35);padding:22px 26px;max-width:560px;width:100%;color:#3b2a55;max-height:92vh;overflow:auto}
+.gc-card h2{margin:0 0 6px;font-size:28px;text-align:center}
+.gc-card p{margin:0 0 14px;text-align:center;font-size:15px;line-height:1.5}
+.gc-grid{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px}
+.gc-grid label{display:flex;flex-direction:column;font-size:14px;font-weight:700;gap:4px}
+.gc-card input,.gc-card select{font:inherit;font-size:17px;padding:9px 12px;border-radius:14px;border:3px solid #c4b5fd;background:#fff;color:#3b2a55;min-width:0}
+.gc-btn{font:inherit;font-weight:700;font-size:18px;color:#fff;background:linear-gradient(#fb923c,#ea580c);border:3px solid #7c2d12;border-radius:999px;padding:10px 22px;box-shadow:0 4px 0 #7c2d12;cursor:pointer;margin-top:12px;width:100%}
+.gc-btn.ghost{background:#fff;color:#6d28d9;border-color:#7c3aed;box-shadow:0 4px 0 #4c1d95}
+.gc-btn:disabled{opacity:.6}
+.gc-row{display:flex;gap:10px;align-items:center}.gc-row input{flex:1}.gc-row .gc-btn{width:auto;flex:1}
+.gc-err{color:#dc2626;font-size:14px;min-height:18px;margin-top:6px}
+.gc-found{background:#ede9fe;border-radius:16px;padding:10px 14px;margin-top:8px;text-align:center}
+.gc-link{display:block;text-align:right;font-size:13px;color:#6d28d9;margin-top:12px}
+.gc-who{position:absolute;left:50%;transform:translateX(-50%);bottom:max(64px,9vh);z-index:5;display:flex;gap:10px;align-items:center;background:rgba(255,248,236,.95);border:3px solid #7c3aed;border-radius:999px;padding:6px 14px;font-size:14px;color:#3b2a55;white-space:nowrap}
+.gc-who a{color:#6d28d9;font-size:13px}
+.gc-sync{font-size:12px;padding:2px 8px;border-radius:999px;background:#fef3c7}.gc-sync.ok{background:#dcfce7}.gc-sync.demo{background:#fee2e2}
+@media (max-width:560px){.gc-grid{grid-template-columns:1fr 1fr}.gc-grid label:last-child{grid-column:1/3}}
