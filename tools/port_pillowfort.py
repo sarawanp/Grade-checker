@@ -61,6 +61,47 @@ rep("      const earnedStars = Math.max(1, gameState.hearts);",
 # 4b) เปิดทางให้ตัวเชื่อมเรียกใช้ (โค้ดเกมอยู่ใน IIFE)
 rep("    boot();\n  })();", "    window.__RUNNER = { get saveData() { return saveData; }, get gameState() { return gameState; }, persistSave: persistSave, renderMapCards: renderMapCards, updateHud: updateHud, startLevel: startLevel };\n    boot();\n  })();")
 
+
+# 4c) ม้าหมุนให้สมดุล: ม้า 6 ตัวรอบวง มีเสาทองจากหลังคาถึงพื้น ม้าอยู่กลางเสาและขึ้นลงเบาๆ
+OLD_CAR = """      const horseAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+      const horseList = horseAngles.map((offset, idx) => {
+        const a = angle + offset;
+        const depth = Math.cos(a); // -1 back, +1 front
+        const xPos = cx + Math.sin(a) * rx;
+        const bob = Math.sin(a * 2 + idx) * 5;
+        const yPos = gy - 26 - depth * ry + bob;
+        return { idx, a, depth, xPos, yPos };
+      });"""
+NEW_CAR = """      const N_HORSE = 6;
+      const roofY = gy - fh + 6 + fh * 0.44;   // ใต้ชายคา
+      const deckY = gy - fh + 6 + fh * 0.86;   // พื้นม้าหมุน (กึ่งกลางวงรี)
+      const horseList = Array.from({ length: N_HORSE }, (_, idx) => {
+        const a = angle + idx * (Math.PI * 2 / N_HORSE);
+        const depth = Math.cos(a); // -1 back, +1 front
+        const xPos = cx + Math.sin(a) * rx;
+        const baseY = deckY - depth * ry;
+        const topY = roofY - depth * ry * 0.6;
+        const bob = Math.sin(gameState.time * 2.2 + idx * 1.7) * 6;
+        const yPos = baseY - (baseY - topY) * 0.18 + bob;
+        return { idx, a, depth, xPos, yPos, baseY, topY };
+      });
+      function renderPole(h) {
+        const k = 0.75 + 0.25 * ((h.depth + 1) * 0.5);
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#7a4a12'; ctx.lineWidth = 6 * k;
+        ctx.beginPath(); ctx.moveTo(h.xPos, h.topY); ctx.lineTo(h.xPos, h.baseY); ctx.stroke();
+        ctx.strokeStyle = '#f5c542'; ctx.lineWidth = 3.4 * k;
+        ctx.beginPath(); ctx.moveTo(h.xPos, h.topY); ctx.lineTo(h.xPos, h.baseY); ctx.stroke();
+        ctx.restore();
+      }"""
+rep(OLD_CAR, NEW_CAR)
+rep("      const rx = 84;\n      const ry = 10;", "      const rx = fw * 0.40;\n      const ry = fh * 0.05;")
+rep("        const hw = 64 * (0.86 + 0.14 * ((h.depth + 1) * 0.5));", "        renderPole(h);\n        const hw = 70 * (0.8 + 0.2 * ((h.depth + 1) * 0.5));")
+rep("        ctx.drawImage(sprites.carouselHorse, -hw / 2, -hh, hw, hh);\n        ctx.restore();\n\n        // Draw mounted rider",
+    "        ctx.globalAlpha = h.depth < 0 ? 0.92 : 1;\n        ctx.drawImage(sprites.carouselHorse, -hw * 0.52, -hh * 0.62, hw, hh);\n        ctx.restore();\n\n        // Draw mounted rider")
+rep("drawRider(h.xPos, h.yPos - hh * 0.34);", "drawRider(h.xPos, h.yPos - hh * 0.12);")
+
 # 5) ตอบผิดไม่บอกว่าห่างเท่าไร (บอกแค่ทิศทาง)
 html, n = re.subn(r' \$\{diffAbs\}[^!`]*!', '!', html)
 print('feedback amounts removed:', n)
