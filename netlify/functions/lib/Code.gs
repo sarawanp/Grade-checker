@@ -1405,7 +1405,7 @@ function teacherGetReview(token, classRoom, quiz) {
       const pub = st.published;
       return {
         no: Number(no), name: st.name || '', set: toNum_(r.set), items: items, orig: orig,
-        note: str_(r.note), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
+        note: str_(r.note), fb: str_(r.fb), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
         reviewedAt: fmtDate_(r.reviewedAt), score: reviewScore3_(items, cfg), hasScan: !!(str_(r.pack) && Number(r.len) > 0),
         published: (pub === '' || pub == null) ? null : (isScoreX_(pub) ? 'x' : toNum_(pub))
       };
@@ -1507,7 +1507,7 @@ function getMyPaper(token, key) {
     if (!me || str_(me[cfg.key + '_score']) === '') return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
     const r = reviewRowFor_(me, cfg);
     if (!r) return fail_('ยังไม่มีรูปกระดาษคำตอบของคุณในระบบ');
-    return { success: true, items: reviewItems_(r, cfg), full: cfg.full, names: cfg.names, pages: cfg.pages, set: toNum_(r.set),
+    return { success: true, items: reviewItems_(r, cfg), full: cfg.full, names: cfg.names, pages: cfg.pages, set: toNum_(r.set), fb: str_(r.fb),
       scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
   } catch (e) {
     return fail_('เกิดข้อผิดพลาด: ' + e.message);

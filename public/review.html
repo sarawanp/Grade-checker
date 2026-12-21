@@ -192,6 +192,7 @@ function render(){var p=cur(),o=p.items,t=sum(draft),FL=flags(p);
   var web=p.published===null?'ยังไม่มีคะแนนบนเว็บ':'บนเว็บนักเรียนตอนนี้: '+p.published;
   h+='<div class="webs'+(p.published!==null&&Math.abs(Number(p.published)-Number(s3(sum(o))))>1e-9?' diff':'')+'">'+web+'</div>';
   if(p.note)h+='<div class="note">📝 '+esc(p.note)+'</div>';
+  if(p.fb)h+='<div class="note" style="background:#EEF6FF">💬 ถึงนักเรียน: '+esc(p.fb)+'</div>';
   h+='<div class="items">';var secs=SECS;
   draft.forEach(function(g,i){if(secs[i])h+='<div class="sec">'+secs[i]+'</div>';
     var f=FULL[i],vals=[f,f/2,0],labs=f===2?['2','1','0']:['✓','½','✗'],ch=g!==o[i],fl=i in FL;
