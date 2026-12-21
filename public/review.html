@@ -154,8 +154,8 @@ function fillPick(){$('pick').innerHTML=list.map(function(p,i){return '<option v
 function progress(){var n=list.filter(function(p){return p.reviewed}).length,all=list.length;
   $('progTxt').textContent='ตรวจทานแล้ว '+n+' / '+all+' แผ่น';$('progBar').style.width=(all?n/all*100:0)+'%';
   var diff=list.filter(function(p){return p.published===null||Math.abs(Number(p.published)-p.score)>1e-9}).length;
-  $('pubBtn').disabled=!(all&&n===all)||busy;
-  $('pubst').textContent=n<all?'ส่งขึ้นเว็บได้เมื่อตรวจทานครบทุกแผ่น':(diff?'มี '+diff+' คนที่คะแนนบนเว็บยังไม่ตรง':'✓ คะแนนบนเว็บตรงกับที่ตรวจทานแล้ว');}
+  $('pubBtn').disabled=!all||busy;
+  $('pubst').textContent=(diff?'มี '+diff+' คนที่คะแนนบนเว็บยังไม่ตรง':'✓ คะแนนบนเว็บตรงกับที่ตรวจแล้ว')+(n<all?' · ยังไม่ยืนยัน '+(all-n)+' แผ่น (ส่งขึ้นเว็บได้เลย)':'');}
 
 function adjOf(p){return p.adj||{}}
 function geo(p,i){var a=adjOf(p),b=BOX[i],o=(a.off||{})[b[0]]||[0,0];return (a.box&&a.box[i])?a.box[i].slice():[b[1]+o[0],b[2]+o[1],b[3]+o[0],b[4]+o[1]]}
@@ -206,9 +206,9 @@ function pickItem(i,scroll){sel=i;render();var e=document.querySelector('.bx[dat
 function send(p,items,reviewed){busy=true;progress();
   return rpc('teacherSaveReview',[tok,room,p.no,items,p.adj?JSON.stringify(p.adj):'',reviewed]).then(function(r){busy=false;
     if(!r||!r.success){toast((r&&r.message)||'บันทึกไม่สำเร็จ');progress();return false}
-    p.items=items.slice();p.score=r.score;if(reviewed!==null){p.reviewed=!!reviewed;p.reviewedAt=reviewed?'เมื่อสักครู่':''}
+    p.items=items.slice();p.score=r.score;if(r.published!==null&&r.published!==undefined)p.published=r.published;if(reviewed!==null){p.reviewed=!!reviewed;p.reviewedAt=reviewed?'เมื่อสักครู่':''}
     var o=$('pick').options[list.indexOf(p)];if(o)o.textContent=optText(p);
-    progress();if(cur()===p){draft=p.items.slice();render();if(reviewed)$('msg').textContent='✓ บันทึกแล้ว ('+s3(sum(p.items))+'/3)'}return true})
+    progress();if(cur()===p){draft=p.items.slice();render();if(reviewed)$('msg').textContent='✓ บันทึกแล้ว ('+s3(sum(p.items))+'/3)'+(r.published!==null&&r.published!==undefined?' · อัปเดตบนเว็บนักเรียนแล้ว':'')}return true})
   .catch(function(e){busy=false;progress();if(e.message!=='expired')toast('บันทึกไม่สำเร็จ: '+e.message);return false})}
 function save(rev){return send(cur(),draft.slice(),rev)}
 var adjT=null;function saveAdj(){clearTimeout(adjT);var p=cur();adjT=setTimeout(function(){send(p,p.items,null)},400)}
@@ -229,7 +229,7 @@ $('next').onclick=function(){go(function(){idx=(idx+1)%list.length;loadPaper()})
 $('pick').onchange=function(e){var v=+e.target.value;$('pick').value=idx;go(function(){idx=v;loadPaper()})};
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b&&b.dataset.r!==room)go(function(){store('rv_no',null);start(b.dataset.r)})};
 document.addEventListener('keydown',function(e){if(/SELECT|INPUT/.test(e.target.tagName)||$('modal').classList.contains('show'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
-$('pubBtn').onclick=function(){var n=list.length;modal('ส่งคะแนน Quiz 1 ของ '+room+' ('+n+' คน) ขึ้นเว็บนักเรียน? คะแนนเดิมบนเว็บของคนเหล่านี้จะถูกแทนด้วยคะแนนที่ตรวจทานแล้ว',[['ส่งขึ้นเว็บ',function(){
+$('pubBtn').onclick=function(){var n=list.length,left=list.filter(function(p){return !p.reviewed}).length;modal('ส่งคะแนน Quiz 1 ของ '+room+' ('+n+' คน) ขึ้นเว็บนักเรียน? คะแนนเดิมบนเว็บของคนเหล่านี้จะถูกแทนด้วยคะแนนในหน้านี้'+(left?' (มี '+left+' แผ่นที่ยังไม่ได้กดยืนยัน จะส่งคะแนนที่ตรวจไว้ขึ้นไปด้วย แก้ทีหลังได้ คะแนนบนเว็บจะเปลี่ยนตามทันทีที่บันทึก)':' · แก้ทีหลังได้ คะแนนบนเว็บจะเปลี่ยนตามทันทีที่บันทึก'),[['ส่งขึ้นเว็บ',function(){
   busy=true;progress();rpc('teacherPublishReview',[tok,room]).then(function(r){busy=false;if(!r||!r.success){toast((r&&r.message)||'ส่งไม่สำเร็จ');progress();return}
     list.forEach(function(p){p.published=Number(s3(sum(p.items)))});progress();render();toast('✓ ส่งคะแนน '+r.published+' คนขึ้นเว็บแล้ว')}).catch(function(e){busy=false;progress();if(e.message!=='expired')toast('ส่งไม่สำเร็จ: '+e.message)})},1],['ยกเลิก',null]])};
 window.addEventListener('beforeunload',function(e){if(draft&&dirty()){e.preventDefault();e.returnValue=''}});

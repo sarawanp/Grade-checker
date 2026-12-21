@@ -22,7 +22,7 @@ const KV_HEAD = ['key', 'value', 'expiresAt'];
 /* ฟังก์ชันที่เว็บเรียกได้ (ห้ามเรียกฟังก์ชันตั้งค่า/ภายในจากภายนอก) */
 const ALLOWED = new Set([
   'getPublicConfig', 'getRegisterNames', 'registerStudent', 'loginStudent', 'logoutStudent',
-  'requestPasswordReset', 'changePassword', 'getMyScores',
+  'requestPasswordReset', 'changePassword', 'getMyScores', 'getMyPaper',
   'teacherLogin', 'teacherLogout', 'teacherInit', 'teacherGetAttendance', 'teacherSetAttendance',
   'teacherSetAttendanceBulk', 'teacherGetScores', 'teacherGetScorePair', 'teacherSetScore', 'teacherSetAssignmentWeek', 'teacherGetStudents',
   'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos',
@@ -200,7 +200,7 @@ async function execute(fn, args, deps, snap, dry) {
 
   const out = resultJson === undefined ? null : JSON.parse(resultJson);
   /* รูปสแกน: ดึงเฉพาะช่วงไบต์ของนักเรียนคนนั้นจากไฟล์รวมใน Drive */
-  if (fn === 'teacherGetScan' && out && out.success && out.scan) {
+  if ((fn === 'teacherGetScan' || fn === 'getMyPaper') && out && out.success && out.scan) {
     const sc = out.scan; delete out.scan;
     if (!/^[A-Za-z0-9_-]{10,}$/.test(String(sc.file)) || !(sc.len > 0 && sc.len <= SCAN_MAX) || !(sc.off >= 0)) {
       return { status: 200, json: { success: false, message: 'ข้อมูลรูปไม่ถูกต้อง' } };

@@ -127,6 +127,20 @@
 /* confetti */
 .cf{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:.9;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(520px) rotate(540deg);opacity:0}}
+.paperbtn{margin-top:10px;border:1.5px solid #DDD6FE;background:#F5F3FF;color:var(--primary);font:inherit;font-weight:600;font-size:14px;padding:9px 16px;border-radius:99px;cursor:pointer}
+.paperbtn:hover{background:#EDE9FE}
+.pov{position:fixed;inset:0;background:rgba(30,24,70,.6);z-index:120;display:none;overflow:auto;padding:14px}
+.pov.show{display:block}
+.pbox{max-width:860px;margin:0 auto;background:#fff;border-radius:20px;padding:16px 14px 20px;position:relative}
+.pbox h3{margin:0 34px 4px 4px;font-size:17px}.pbox .sub{margin:0 4px 10px;color:var(--muted);font-size:13px}
+.pbox .x{position:absolute;right:12px;top:10px;border:none;background:#F3F4F6;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 12px}
+.chips span{font-size:12.5px;padding:4px 9px;border-radius:99px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+.chips span.part{background:#FFFBEB;color:#B45309;border-color:#FDE68A}.chips span.lost{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.ppg{border-radius:12px;overflow:auto;border:1px solid var(--line);margin-bottom:10px;background:#fafafa}
+.ppg .im{width:100%;aspect-ratio:1072/1524;background-repeat:no-repeat;background-size:200% 100%;cursor:zoom-in}
+.ppg.zoom .im{width:200%;cursor:zoom-out}
+.ppg .ld{padding:60px 10px;text-align:center;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.peek,.pop .halo svg{animation:none}.cf{display:none}.pop{transition:none}}
   </style>
 </head>
@@ -142,10 +156,21 @@
     <h2 id="pTitle"></h2>
     <p class="msg" id="pMsg"></p>
     <button class="ok" id="pOk"></button>
+    <div><button class="paperbtn hidden" id="pPaper">📄 ดูกระดาษคำตอบของฉัน</button></div>
   </div>
 </div>
 
 
+
+<div class="pov" id="pov" role="dialog" aria-modal="true" aria-labelledby="povT">
+  <div class="pbox">
+    <button class="x" id="povX" aria-label="ปิด">✕</button>
+    <h3 id="povT">กระดาษคำตอบของฉัน</h3>
+    <p class="sub" id="povS"></p>
+    <div class="chips" id="povC"></div>
+    <div id="povP"></div>
+  </div>
+</div>
 
 <!-- ============ AUTH ============ -->
 <div id="authPage">
@@ -451,7 +476,8 @@
     }
   }
   function openScore(it, btn) {
-    lastBtn = btn;
+    lastBtn = btn; curIt = it;
+    $('pPaper').classList.toggle('hidden', !it.hasPaper);
     var full = Number(it.fullScore), tier = tierOf(Number(it.score), full), T = TEXT[tier];
     $('pop').className = 'pop t-' + tier;
     $('pIcon').innerHTML = ICON[tier];
@@ -471,6 +497,34 @@
   }
   function closePop() { $('ov').classList.remove('show'); if (lastBtn) { lastBtn.classList.add('seen'); lastBtn.innerHTML = '👀 ดูอีกครั้ง'; lastBtn.focus(); } }
 
+
+
+  /* ---- กระดาษคำตอบ (ดูได้เมื่อครูแนบสแกนไว้) ---- */
+  var PNAME=['1(ก) t','1(ก) Δt','1(ก) Δx','1(ก) v','1(ข)','1(ค)','1(ง)','2(ก)','2(ข)','2(ค)','2(ง)','2(จ)','3(ก)','3(ข)','3(ค)','3(ง)'];
+  var curIt = null;
+  function openPaper() {
+    var it = curIt; if (!it) return;
+    closePop();
+    $('povT').textContent = 'กระดาษคำตอบ: ' + it.name;
+    $('povS').textContent = 'กำลังโหลด…'; $('povC').innerHTML = '';
+    $('povP').innerHTML = '<div class="ppg"><div class="ld">กำลังโหลดรูป…</div></div>';
+    $('pov').classList.add('show'); document.body.style.overflow = 'hidden';
+    call('getMyPaper', [token, it.key], function (res) {
+      if (!res || !res.success) { $('povS').textContent = (res && res.message) || 'โหลดไม่สำเร็จ'; $('povP').innerHTML = ''; if (res && res.expired) { doLogout(); } return; }
+      var got = res.items.reduce(function (a, b) { return a + b; }, 0), tot = res.full.reduce(function (a, b) { return a + b; }, 0);
+      $('povS').textContent = 'ได้ ' + got + ' จาก ' + tot + ' คะแนนดิบ (คิดเป็น ' + it.score + ' / ' + it.fullScore + ') · แตะรูปเพื่อขยาย';
+      $('povC').innerHTML = res.items.map(function (g, i) { var f = res.full[i];
+        return '<span class="' + (g === 0 ? 'lost' : g < f ? 'part' : '') + '">' + PNAME[i] + ' ' + g + '/' + f + '</span>'; }).join('');
+      $('povP').innerHTML = ['0', '100%'].map(function (x, k) {
+        return '<div class="ppg"><div class="im" role="img" aria-label="หน้า ' + (k + 1) + '" style="background-image:url(' + res.image + ');background-position:' + x + ' 0"></div></div>'; }).join('');
+      document.querySelectorAll('#povP .ppg').forEach(function (e) { e.onclick = function () { e.classList.toggle('zoom'); }; });
+    }, function () { $('povS').textContent = 'โหลดไม่สำเร็จ ลองใหม่อีกครั้ง'; $('povP').innerHTML = ''; });
+  }
+  function closePaper() { $('pov').classList.remove('show'); document.body.style.overflow = ''; }
+  $('pPaper').addEventListener('click', openPaper);
+  $('povX').addEventListener('click', closePaper);
+  $('pov').addEventListener('click', function (e) { if (e.target === $('pov')) closePaper(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('pov').classList.contains('show')) closePaper(); });
 
   var myItems = [];
   function isExam(it) { return it.type === 'สอบ' || it.type === 'สอบเก็บ'; }
