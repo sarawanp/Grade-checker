@@ -498,8 +498,7 @@ function getMyScores(token) {
       };
     });
     try {
-      const q = items.find(it => it.key === REVIEW_KEY);
-      if (q && q.score !== null && reviewRowFor_(scoreRow)) q.hasPaper = true;
+      items.forEach(it => { if (REVIEWS[it.key] && it.score !== null && reviewRowFor_(scoreRow, reviewCfg_(it.key))) it.hasPaper = true; });
     } catch (e) { /* ไม่มีแท็บตรวจทาน ก็ไม่แสดงปุ่ม */ }
 
     let totalScore = 0, totalFull = 0, recordedScore = 0, recordedFull = 0;
@@ -1328,62 +1327,77 @@ function teacherGameData(token) {
   });
 }
 
-/* ---------- ตรวจทานกระดาษคำตอบ Quiz 1 (ครูเท่านั้น) ----------
- * แท็บ quiz1Review: 1 แถว = กระดาษ 1 แผ่น (classRoom, studentNo, set, i1..i16, orig, note, adj, reviewed, reviewedAt, pack, off, len)
- * รูปสแกนเก็บใน Google Drive (โฟลเดอร์ส่วนตัวที่แชร์ให้ service account) ไม่อยู่ใน repo
+/* ---------- ตรวจทานกระดาษคำตอบ Quiz (ครูเท่านั้น) ----------
+ * แท็บ <quiz>Review: 1 แถว = กระดาษ 1 คน (classRoom, studentNo, set, i1..iN, orig, note, adj, reviewed, reviewedAt, pack, off, len)
+ * รูปสแกน (ทุกหน้าของคนหนึ่งต่อกันเป็นรูปเดียว) เก็บใน Google Drive (โฟลเดอร์ส่วนตัวที่แชร์ให้ service account) ไม่อยู่ใน repo
  */
-const SHEET_REVIEW = 'quiz1Review';
-const REVIEW_KEY = 'quiz1';
-const REVIEW_FULL = [1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
-const REVIEW_TOTAL = 18;
-const REVIEW_MAX = 3;
+const REVIEWS = {
+  quiz1: { title: 'Quiz 1', pages: 2, max: 3, full: [1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    names: ['1(ก) t', '1(ก) Δt', '1(ก) Δx', '1(ก) v', '1(ข)', '1(ค)', '1(ง)', '2(ก)', '2(ข)', '2(ค)', '2(ง)', '2(จ)', '3(ก)', '3(ข)', '3(ค)', '3(ง)'] },
+  quiz2: { title: 'Quiz 2', pages: 3, max: 3, full: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1],
+    names: ['1(ก) t', '1(ก) Δt', '1(ก) Δx', '1(ก) v', '1(ข)', '1(ค)', '1(ง)', '2(ก)', '2(ข)', '2(ค)', '3(ก)', '3(ข)', '3(ค)', '3(ง)', '4(ก)', '4(ข)', '4(ค)', '4(ง)'] }
+};
+const REVIEW_KEY = 'quiz1';   /* ค่าเริ่มต้นเมื่อหน้าเว็บไม่ได้ระบุ */
 
-function reviewSheet_() {
-  const ss = getSS_();
-  let sh = ss.getSheetByName(SHEET_REVIEW);
-  if (!sh && typeof __reviewSeed !== 'undefined' && __reviewSeed) {
-    const rows = JSON.parse(__reviewSeed);
-    sh = ss.insertSheet(SHEET_REVIEW);
-    sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows.map(r => r.map(v => v == null ? '' : v)));
-  }
-  if (!sh) throw new Error('ยังไม่มีข้อมูลตรวจทาน (แท็บ ' + SHEET_REVIEW + ')');
-  return sh;
+function reviewCfg_(quiz) {
+  const k = str_(quiz) || REVIEW_KEY;
+  const c = REVIEWS[k];
+  if (!c) throw new Error('ไม่รู้จักควิซ: ' + k);
+  return Object.assign({ key: k, sheet: k + 'Review', total: c.full.reduce((a, b) => a + b, 0) }, c);
 }
 
-function reviewItems_(r) {
+function reviewSheet_(cfg) {
+  const ss = getSS_();
+  let sh = ss.getSheetByName(cfg.sheet);
+  if (!sh && cfg.key === 'quiz1' && typeof __reviewSeed !== 'undefined' && __reviewSeed) {
+    const rows = JSON.parse(__reviewSeed);
+    sh = ss.insertSheet(cfg.sheet);
+    sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows.map(r => r.map(v => v == null ? '' : v)));
+  }
+  return sh || null;
+}
+
+function reviewItems_(r, cfg) {
   const a = [];
-  for (let i = 1; i <= 16; i++) a.push(toNum_(r['i' + i]) || 0);
+  for (let i = 1; i <= cfg.full.length; i++) a.push(toNum_(r['i' + i]) || 0);
   return a;
 }
 
-function reviewScore3_(items) {
+function reviewScore3_(items, cfg) {
   const t = items.reduce((s, x) => s + x, 0);
-  return Math.round(t * REVIEW_MAX / REVIEW_TOTAL * 10 + 1e-9) / 10;
+  return Math.round(t * cfg.max / cfg.total * 10 + 1e-9) / 10;
 }
 
-function reviewRoster_(room) {
+function reviewRoster_(room, cfg) {
   const out = {};
   readObjects_(getSheet_(SHEET_SCORES)).forEach(s => {
     if (normRoom_(s.classRoom) !== normRoom_(room)) return;
-    out[String(Number(s.studentNo))] = { id: normId_(s.studentId), name: str_(s.fullName), published: s[REVIEW_KEY + '_score'] };
+    out[String(Number(s.studentNo))] = { id: normId_(s.studentId), name: str_(s.fullName), published: s[cfg.key + '_score'] };
   });
   return out;
 }
 
-function teacherGetReview(token, classRoom) {
+function reviewInfo_(cfg) {
+  return { quiz: cfg.key, title: cfg.title, pages: cfg.pages, max: cfg.max, total: cfg.total, full: cfg.full, names: cfg.names,
+    quizzes: Object.keys(REVIEWS).map(k => ({ key: k, title: REVIEWS[k].title })) };
+}
+
+function teacherGetReview(token, classRoom, quiz) {
   return teacherGuard_(token, () => {
-    const all = readObjects_(reviewSheet_());
+    const cfg = reviewCfg_(quiz);
+    const sh = reviewSheet_(cfg);
+    const all = sh ? readObjects_(sh) : [];
     const rooms = [];
     all.forEach(r => { const x = str_(r.classRoom); if (rooms.indexOf(x) < 0) rooms.push(x); });
     rooms.sort();
-    const room = str_(classRoom) || rooms[0] || '';
-    const roster = reviewRoster_(room);
+    const room = (str_(classRoom) && rooms.indexOf(str_(classRoom)) >= 0) ? str_(classRoom) : (rooms[0] || '');
+    const roster = room ? reviewRoster_(room, cfg) : {};
     const seen = {};
     const papers = all.filter(r => normRoom_(r.classRoom) === normRoom_(room)).map(r => {
       const no = String(Number(r.studentNo));
       seen[no] = true;
       const st = roster[no] || {};
-      const items = reviewItems_(r);
+      const items = reviewItems_(r, cfg);
       let orig = items;
       try { orig = JSON.parse(str_(r.orig) || 'null') || items; } catch (e) { /* ใช้ค่าปัจจุบัน */ }
       let adj = null;
@@ -1392,13 +1406,13 @@ function teacherGetReview(token, classRoom) {
       return {
         no: Number(no), name: st.name || '', set: toNum_(r.set), items: items, orig: orig,
         note: str_(r.note), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
-        reviewedAt: fmtDate_(r.reviewedAt), score: reviewScore3_(items),
+        reviewedAt: fmtDate_(r.reviewedAt), score: reviewScore3_(items, cfg), hasScan: !!(str_(r.pack) && Number(r.len) > 0),
         published: (pub === '' || pub == null) ? null : (isScoreX_(pub) ? 'x' : toNum_(pub))
       };
     }).sort((a, b) => a.no - b.no);
     const absent = Object.keys(roster).filter(no => !seen[no]).map(no => ({ no: Number(no), name: roster[no].name }))
       .sort((a, b) => a.no - b.no);
-    return { rooms: rooms, room: room, full: REVIEW_FULL, papers: papers, absent: absent };
+    return Object.assign(reviewInfo_(cfg), { rooms: rooms, room: room, papers: papers, absent: absent });
   });
 }
 
@@ -1406,11 +1420,12 @@ function findReviewRow_(sh, room, no) {
   return readObjects_(sh).find(r => normRoom_(r.classRoom) === normRoom_(room) && sameNumber_(r.studentNo, no));
 }
 
-function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed) {
+function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed, quiz) {
   return teacherGuard_(token, () => {
-    if (!Array.isArray(items) || items.length !== 16) throw new Error('ข้อมูลคะแนนไม่ครบ');
+    const cfg = reviewCfg_(quiz);
+    if (!Array.isArray(items) || items.length !== cfg.full.length) throw new Error('ข้อมูลคะแนนไม่ครบ');
     const clean = items.map((v, i) => {
-      const n = Number(v), f = REVIEW_FULL[i];
+      const n = Number(v), f = cfg.full[i];
       if (!(n === 0 || n === f || n === f / 2)) throw new Error('คะแนนข้อที่ ' + (i + 1) + ' ไม่ถูกต้อง');
       return n;
     });
@@ -1421,24 +1436,24 @@ function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed
       JSON.parse(adj);
     }
     return withLock_(() => {
-      const sh = reviewSheet_();
-      const r = findReviewRow_(sh, classRoom, studentNo);
+      const sh = reviewSheet_(cfg);
+      const r = sh && findReviewRow_(sh, classRoom, studentNo);
       if (!r) throw new Error('ไม่พบกระดาษของเลขที่นี้');
       const idx = headerIndex_(sh);
-      sh.getRange(r._row, idx.i1, 1, 16).setValues([clean]);
+      sh.getRange(r._row, idx.i1, 1, cfg.full.length).setValues([clean]);
       sh.getRange(r._row, idx.adj).setValue(adj);
       if (reviewed !== null && reviewed !== undefined) {
         sh.getRange(r._row, idx.reviewed).setValue(reviewed ? 'TRUE' : '');
         sh.getRange(r._row, idx.reviewedAt).setValue(reviewed ? new Date() : '');
       }
       /* ถ้าคนนี้มีคะแนนบนเว็บแล้ว แก้ที่นี่ = อัปเดตคะแนนบนเว็บด้วย */
-      const score = reviewScore3_(clean);
+      const score = reviewScore3_(clean, cfg);
       let published = null;
-      const st = reviewRoster_(classRoom)[String(Number(studentNo))];
+      const st = reviewRoster_(classRoom, cfg)[String(Number(studentNo))];
       if (st && str_(st.published) !== '' && !isScoreX_(st.published)) {
         const ssh = getSheet_(SHEET_SCORES), sidx = headerIndex_(ssh), row = findRowById_(ssh, sidx, st.id);
-        if (row && sidx[REVIEW_KEY + '_score']) {
-          ssh.getRange(row, sidx[REVIEW_KEY + '_score']).setValue(score);
+        if (row && sidx[cfg.key + '_score']) {
+          ssh.getRange(row, sidx[cfg.key + '_score']).setValue(score);
           if (sidx.updatedAt) ssh.getRange(row, sidx.updatedAt).setValue(new Date());
           published = score;
         }
@@ -1448,14 +1463,16 @@ function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed
   });
 }
 
-/** ส่งคะแนนทั้งห้องขึ้นเว็บนักเรียน (เขียน quiz1_score) ส่งได้ทุกเมื่อ แม้ยังไม่ได้กดยืนยันว่าตรวจทานแล้ว */
-function teacherPublishReview(token, classRoom) {
+/** ส่งคะแนนทั้งห้องขึ้นเว็บนักเรียน (เขียน <quiz>_score) ส่งได้ทุกเมื่อ แม้ยังไม่ได้กดยืนยันว่าตรวจทานแล้ว */
+function teacherPublishReview(token, classRoom, quiz) {
   return teacherGuard_(token, () => withLock_(() => {
-    const rows = readObjects_(reviewSheet_()).filter(r => normRoom_(r.classRoom) === normRoom_(classRoom));
+    const cfg = reviewCfg_(quiz);
+    const sh0 = reviewSheet_(cfg);
+    const rows = sh0 ? readObjects_(sh0).filter(r => normRoom_(r.classRoom) === normRoom_(classRoom)) : [];
     if (!rows.length) throw new Error('ไม่พบข้อมูลห้องนี้');
-    const roster = reviewRoster_(classRoom);
+    const roster = reviewRoster_(classRoom, cfg);
     const sh = getSheet_(SHEET_SCORES);
-    const col = getOrCreateCol_(sh, REVIEW_KEY + '_score');
+    const col = getOrCreateCol_(sh, cfg.key + '_score');
     const idx = headerIndex_(sh);
     let n = 0;
     rows.forEach(r => {
@@ -1463,7 +1480,7 @@ function teacherPublishReview(token, classRoom) {
       if (!st) return;
       const row = findRowById_(sh, idx, st.id);
       if (!row) return;
-      sh.getRange(row, col).setValue(reviewScore3_(reviewItems_(r)));
+      sh.getRange(row, col).setValue(reviewScore3_(reviewItems_(r, cfg), cfg));
       if (idx.updatedAt) sh.getRange(row, idx.updatedAt).setValue(new Date());
       n++;
     });
@@ -1471,10 +1488,10 @@ function teacherPublishReview(token, classRoom) {
   }));
 }
 
-/** นักเรียนดูกระดาษคำตอบ Quiz 1 ของตัวเอง (เห็นได้เมื่อครูส่งคะแนนขึ้นเว็บแล้ว) */
-function reviewRowFor_(roster) {
+/** นักเรียนดูกระดาษคำตอบของตัวเอง (เห็นได้เมื่อครูส่งคะแนนขึ้นเว็บแล้ว) */
+function reviewRowFor_(roster, cfg) {
   if (!roster) return null;
-  const sh = getSS_().getSheetByName(SHEET_REVIEW);
+  const sh = getSS_().getSheetByName(cfg.sheet);
   if (!sh) return null;
   const r = findReviewRow_(sh, roster.classRoom, roster.studentNo);
   return r && str_(r.pack) && Number(r.len) > 0 ? r : null;
@@ -1484,12 +1501,13 @@ function getMyPaper(token, key) {
   try {
     const id = sessionStudentId_(token);
     if (!id) return fail_('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', { expired: true });
-    if (str_(key) !== REVIEW_KEY) return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
+    if (!REVIEWS[str_(key)]) return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
+    const cfg = reviewCfg_(key);
     const me = loadRoster_().find(r => normId_(r.studentId) === id);
-    if (!me || str_(me[REVIEW_KEY + '_score']) === '') return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
-    const r = reviewRowFor_(me);
+    if (!me || str_(me[cfg.key + '_score']) === '') return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
+    const r = reviewRowFor_(me, cfg);
     if (!r) return fail_('ยังไม่มีรูปกระดาษคำตอบของคุณในระบบ');
-    return { success: true, items: reviewItems_(r), full: REVIEW_FULL, set: toNum_(r.set),
+    return { success: true, items: reviewItems_(r, cfg), full: cfg.full, names: cfg.names, pages: cfg.pages, set: toNum_(r.set),
       scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
   } catch (e) {
     return fail_('เกิดข้อผิดพลาด: ' + e.message);
@@ -1497,10 +1515,13 @@ function getMyPaper(token, key) {
 }
 
 /** คืนตำแหน่งรูปสแกนใน Drive (ฝั่งเซิร์ฟเวอร์ดึงรูปต่อให้) */
-function teacherGetScan(token, classRoom, studentNo) {
+function teacherGetScan(token, classRoom, studentNo, quiz) {
   return teacherGuard_(token, () => {
-    const r = findReviewRow_(reviewSheet_(), classRoom, studentNo);
+    const cfg = reviewCfg_(quiz);
+    const sh = reviewSheet_(cfg);
+    const r = sh && findReviewRow_(sh, classRoom, studentNo);
     if (!r) throw new Error('ไม่พบกระดาษของเลขที่นี้');
+    if (!(str_(r.pack) && Number(r.len) > 0)) throw new Error('ยังไม่มีรูปสแกนของคนนี้');
     return { scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
   });
 }

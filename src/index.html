@@ -499,7 +499,6 @@
 
 
   /* ---- กระดาษคำตอบ (ดูได้เมื่อครูแนบสแกนไว้) ---- */
-  var PNAME=['1(ก) t','1(ก) Δt','1(ก) Δx','1(ก) v','1(ข)','1(ค)','1(ง)','2(ก)','2(ข)','2(ค)','2(ง)','2(จ)','3(ก)','3(ข)','3(ค)','3(ง)'];
   var curIt = null;
   function openPaper() {
     var it = curIt; if (!it) return;
@@ -513,9 +512,10 @@
       var got = res.items.reduce(function (a, b) { return a + b; }, 0), tot = res.full.reduce(function (a, b) { return a + b; }, 0);
       $('povS').textContent = 'ได้ ' + got + ' จาก ' + tot + ' คะแนนดิบ (คิดเป็น ' + it.score + ' / ' + it.fullScore + ') · แตะรูปเพื่อขยาย';
       $('povC').innerHTML = res.items.map(function (g, i) { var f = res.full[i];
-        return '<span class="' + (g === 0 ? 'lost' : g < f ? 'part' : '') + '">' + PNAME[i] + ' ' + g + '/' + f + '</span>'; }).join('');
-      $('povP').innerHTML = ['0', '100%'].map(function (x, k) {
-        return '<div class="ppg"><div class="im" role="img" aria-label="หน้า ' + (k + 1) + '" style="background-image:url(' + res.image + ');background-position:' + x + ' 0"></div></div>'; }).join('');
+        return '<span class="' + (g === 0 ? 'lost' : g < f ? 'part' : '') + '">' + esc((res.names || [])[i] || ('ข้อ ' + (i + 1))) + ' ' + g + '/' + f + '</span>'; }).join('');
+      var np = res.pages || 2, pg = [];
+      for (var k = 0; k < np; k++) pg.push('<div class="ppg"><div class="im" role="img" aria-label="หน้า ' + (k + 1) + '" style="background-image:url(' + res.image + ');background-size:' + np * 100 + '% 100%;background-position:' + (np > 1 ? k / (np - 1) * 100 : 0) + '% 0"></div></div>');
+      $('povP').innerHTML = pg.join('');
       document.querySelectorAll('#povP .ppg').forEach(function (e) { e.onclick = function () { e.classList.toggle('zoom'); }; });
     }, function () { $('povS').textContent = 'โหลดไม่สำเร็จ ลองใหม่อีกครั้ง'; $('povP').innerHTML = ''; });
   }

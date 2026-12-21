@@ -56,6 +56,25 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   ok(r.papers[1].published === 1.8, 'published visible');
   r = await api('teacherSaveReview', tok, 'ม.4.1', 2, it2, '', false);
   r = await api('teacherGetReview', tok, 'ม.4.1'); ok(!r.papers[1].reviewed && r.papers[1].adj === null, 'unreview + reset adj');
+  /* Quiz 2: แท็บ quiz2Review, 18 ข้อ, 3 หน้า */
+  r = await api('teacherGetReview', tok, '', 'quiz2');
+  ok(r.success && r.papers.length === 0 && r.quiz === 'quiz2' && r.full.length === 18 && r.total === 20, 'quiz2 empty ' + JSON.stringify(r).slice(0, 120));
+  const H2 = ['classRoom', 'studentNo', 'set'].concat(Array.from({ length: 18 }, (_, i) => 'i' + (i + 1))).concat(['orig', 'note', 'adj', 'reviewed', 'reviewedAt', 'pack', 'off', 'len']);
+  const f2 = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1];
+  g.addSheet('quiz2Review', [H2, ['ม.4.1', 2, 1].concat(f2, ['', '', '', '', '', 'FILE_AAAAAAAAAA', 0, 4])]);
+  r = await api('teacherGetReview', tok, 'ม.4.1', 'quiz2');
+  ok(r.papers.length === 1 && r.papers[0].score === 3 && r.title === 'Quiz 2' && r.pages === 3, 'quiz2 papers');
+  ok(!(await api('teacherSaveReview', tok, 'ม.4.1', 2, full, '', true, 'quiz2')).success, 'quiz2 needs 18 items');
+  const f2b = f2.slice(); f2b[11] = 1;
+  r = await api('teacherSaveReview', tok, 'ม.4.1', 2, f2b, '', true, 'quiz2');
+  ok(r.success && r.score === 2.9 && r.published === null, 'quiz2 save ' + JSON.stringify(r));
+  r = await api('teacherPublishReview', tok, 'ม.4.1', 'quiz2');
+  const hd = g.get('scores').values[0], qc = hd.indexOf('quiz2_score');
+  ok(r.success && r.published === 1 && qc > 0 && g.get('scores').values[2][qc] === 2.9, 'quiz2 publish');
+  r = await api('getMyPaper', stok, 'quiz2');
+  ok(r.success && r.pages === 3 && r.items.length === 18 && r.names.length === 18, 'quiz2 student paper');
+  r = await api('teacherGetReview', tok, 'ม.4.1');
+  ok(r.quiz === 'quiz1' && r.papers.length === 2, 'quiz1 default still works');
   console.log('review tests: ' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
