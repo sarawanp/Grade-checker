@@ -2,7 +2,7 @@
 <html lang="th"><head>
 <script src="/gas-shim.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>ตรวจทานกระดาษคำตอบ Quiz 1 - GradeChecker</title>
+<title>ตรวจทานกระดาษคำตอบ Quiz - GradeChecker</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--pink:#E8557A;--amber:#E39B12;--green:#2F9E66;--ink:#2B2533;--mute:#7A7286;--line:#E8E2F0;--bg:#F7F5FA;--brand:#6C63FF}
@@ -92,11 +92,11 @@ body.adj .bx .hd{display:block}body.adj .pg{touch-action:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2B2533;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;display:none}
 .absent{font-size:13px;color:var(--mute);margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
 </style></head><body>
-<div id="login" class="hidden"><h2 style="margin:0 0 4px">ตรวจทาน Quiz 1</h2><div class="sub">สำหรับครู · ใช้รหัสผ่านเดียวกับหน้าครู</div>
+<div id="login" class="hidden"><h2 style="margin:0 0 4px">ตรวจทานกระดาษคำตอบ Quiz</h2><div class="sub">สำหรับครู · ใช้รหัสผ่านเดียวกับหน้าครู</div>
   <input id="pw" type="password" placeholder="รหัสผ่านครู" autocomplete="current-password"><button id="lBtn">เข้าสู่ระบบ</button><div class="err" id="lErr"></div></div>
 <div id="app" class="hidden">
 <header>
-  <h1>ตรวจทาน Quiz 1</h1>
+  <h1 id="qtitle">ตรวจทาน Quiz</h1><select id="qsel" title="เลือกควิซ"></select>
   <div class="tabs" id="tabs"></div>
   <div class="nav">
     <button id="prev" title="คนก่อนหน้า (←)">‹</button>
@@ -117,10 +117,17 @@ body.adj .bx .hd{display:block}body.adj .pg{touch-action:none}
 <div class="toast" id="toast"></div>
 <script>
 (function(){
-var NAME=['t','Δt','Δx','v','1ข','1ค','1ง','2ก','2ข','2ค','2ง','2จ','3ก','3ข','3ค','3ง'];
-var LONG=['1(ก) เวลา t','1(ก) Δt','1(ก) Δx','1(ก) v','1(ข) แบบการเคลื่อนที่','1(ค) ความเร็วเฉลี่ย','1(ง) เวลาเคาะ','2(ก) ระยะทาง','2(ข) การกระจัด','2(ค) อัตราเร็วเฉลี่ย','2(ง) ความเร็วเฉลี่ย','2(จ) km/h','3(ก) km/h→m/s','3(ข) a ออกตัว','3(ค) a เบรก','3(ง) ความหมายเครื่องหมาย'];
-var FULL=[1,1,1,2,2,1,1,1,1,1,1,1,1,1,1,1];
-var BOX=[['f',305,563,867,607],['f',348,738,500,903],['f',500,738,652,903],['f',652,738,866,903],['f',100,912,935,995],['f',100,1000,935,1068],['f',100,1072,935,1150],['f',100,1240,935,1385],['b',110,110,940,240],['b',110,270,940,420],['b',110,430,940,590],['b',110,595,940,740],['b',110,835,940,985],['b',110,995,940,1145],['b',110,1155,940,1300],['b',110,1315,940,1450]];
+var QZ={
+ quiz1:{NAME:['t','Δt','Δx','v','1ข','1ค','1ง','2ก','2ข','2ค','2ง','2จ','3ก','3ข','3ค','3ง'],
+  LONG:['1(ก) เวลา t','1(ก) Δt','1(ก) Δx','1(ก) v','1(ข) แบบการเคลื่อนที่','1(ค) ความเร็วเฉลี่ย','1(ง) เวลาเคาะ','2(ก) ระยะทาง','2(ข) การกระจัด','2(ค) อัตราเร็วเฉลี่ย','2(ง) ความเร็วเฉลี่ย','2(จ) km/h','3(ก) km/h→m/s','3(ข) a ออกตัว','3(ค) a เบรก','3(ง) ความหมายเครื่องหมาย'],
+  PAGES:[['f','หน้า 1'],['b','หน้า 2']],SECS:{0:'ข้อ 1',7:'ข้อ 2',12:'ข้อ 3'},
+  BOX:[['f',305,563,867,607],['f',348,738,500,903],['f',500,738,652,903],['f',652,738,866,903],['f',100,912,935,995],['f',100,1000,935,1068],['f',100,1072,935,1150],['f',100,1240,935,1385],['b',110,110,940,240],['b',110,270,940,420],['b',110,430,940,590],['b',110,595,940,740],['b',110,835,940,985],['b',110,995,940,1145],['b',110,1155,940,1300],['b',110,1315,940,1450]]},
+ quiz2:{NAME:['t','Δt','Δx','v','1ข','1ค','1ง','2ก','2ข','2ค','3ก','3ข','3ค','3ง','4ก','4ข','4ค','4ง'],
+  LONG:['1(ก) เวลา t','1(ก) Δt','1(ก) Δx','1(ก) v','1(ข) ความเร่ง','1(ค) ΣF และจำนวนนอต','1(ง) มวล/แรง 2 เท่า','2(ก) แรงลัพธ์','2(ข) ความเร่ง','2(ค) หยุดผลัก a เป็นลบ','3(ก) แรงที่ B ทำต่อ A','3(ข) a ของ A และ B','3(ค) v ของ A และ B','3(ง) ทำไมไม่หักล้าง/a ต่างกัน','4(ก) ทฤษฎี','4(ข) ทฤษฎี','4(ค) ทฤษฎี','4(ง) เวกเตอร์ตั้งฉาก'],
+  PAGES:[['p1','หน้า 1'],['p2','หน้า 2'],['p3','หน้า 3']],SECS:{0:'ข้อ 1',7:'ข้อ 2',10:'ข้อ 3',14:'ข้อ 4'},
+  BOX:[["p1",369,858,847,901],["p1",357,1061,508,1184],["p1",508,1061,670,1184],["p1",670,1061,865,1184],["p1",108,1186,973,1312],["p1",108,1310,973,1457],["p2",108,141,973,326],["p2",108,583,973,710],["p2",108,708,973,834],["p2",108,833,973,1064],["p2",108,1330,973,1457],["p3",108,100,973,226],["p3",108,224,973,353],["p3",108,351,973,534],["p3",108,632,973,805],["p3",108,804,973,976],["p3",108,974,973,1148],["p3",108,1146,973,1321]]}};
+var Q=new URLSearchParams(location.search).get('q')||load('rv_q')||'quiz1';if(!QZ[Q])Q='quiz1';
+var NAME=QZ[Q].NAME,LONG=QZ[Q].LONG,BOX=QZ[Q].BOX,PAGES=QZ[Q].PAGES,SECS=QZ[Q].SECS,FULL=[],TOTAL=18,MAX=3,TITLE='Quiz',QUIZZES=[];
 var W=1072,H=1524,IDX={'t':0,'Δt':1,'Δx':2,'v':3};
 var tok=null,rooms=[],room='',list=[],absent=[],idx=0,draft=null,sel=-1,adjOn=false,moved=false,IMG={},busy=false;
 function $(i){return document.getElementById(i)}
@@ -132,20 +139,22 @@ function expire(m){tok=null;store('gc_t',null);$('app').classList.add('hidden');
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fmt(v){return (+v).toString()}
 function sum(a){return a.reduce(function(x,y){return x+y},0)}
-function s3(t){return (Math.round(t*3/18*10+1e-9)/10).toFixed(1)}
+function s3(t){return (Math.round(t*MAX/TOTAL*10+1e-9)/10).toFixed(1)}
 function cur(){return list[idx]}
 
 $('lBtn').onclick=function(){var b=this;b.disabled=true;rpc('teacherLogin',[$('pw').value]).then(function(r){b.disabled=false;if(r&&r.success){tok=r.token;store('gc_t',tok);$('pw').value='';start()}else $('lErr').textContent=(r&&r.message)||'ผิดพลาด'}).catch(function(e){b.disabled=false;$('lErr').textContent=e.message})};
 $('pw').onkeydown=function(e){if(e.key==='Enter')$('lBtn').click()};
 
-function start(r0){rpc('teacherGetReview',[tok,r0||load('rv_room')||'']).then(function(r){
+function start(r0){rpc('teacherGetReview',[tok,r0||load('rv_room')||'',Q]).then(function(r){
   if(!r||!r.success){toast((r&&r.message)||'โหลดไม่สำเร็จ');if(!r0)expire((r&&r.message)||'');return}
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
-  rooms=r.rooms;room=r.room;list=r.papers;absent=r.absent||[];store('rv_room',room);
+  rooms=r.rooms;room=r.room;list=r.papers;absent=r.absent||[];FULL=r.full;TOTAL=r.total;MAX=r.max;TITLE=r.title;QUIZZES=r.quizzes||[];store('rv_room',room);store('rv_q',Q);drawQuiz();
   var want=+load('rv_no');idx=Math.max(0,list.findIndex(function(p){return p.no===want}));
   drawTabs();fillPick();loadPaper();progress();
 }).catch(function(e){if(e.message!=='expired')toast('โหลดไม่สำเร็จ: '+e.message)})}
 
+function drawQuiz(){$('qtitle').textContent='ตรวจทาน '+TITLE;document.title='ตรวจทาน '+TITLE+' - GradeChecker';
+  $('qsel').innerHTML=QUIZZES.map(function(x){return '<option value="'+esc(x.key)+'"'+(x.key===Q?' selected':'')+'>'+esc(x.title)+'</option>'}).join('')}
 function drawTabs(){$('tabs').innerHTML=rooms.map(function(x){return '<button class="'+(x===room?'on':'')+'" data-r="'+esc(x)+'">'+esc(x)+'</button>'}).join('')}
 function flags(p){if(p._f)return p._f;var f={};(p.note||'').split(' | ').forEach(function(seg){var k=seg.indexOf('ต้องตัดสิน');if(k<0)return;var t=seg.slice(k).replace(/^ต้องตัดสิน:?\s*/,''),m=t.match(/\d[ก-จ]/g);
  if(m)m.forEach(function(c){var i=NAME.indexOf(c);if(i>=0)f[i]=t});else{var w=t.split(/\s/)[0];if(w in IDX)f[IDX[w]]=t}});return p._f=f}
@@ -163,7 +172,7 @@ function placeAll(){var p=cur();document.querySelectorAll('.bx').forEach(functio
 
 function loadPaper(){var p=cur();if(!p){$('pages').innerHTML='';$('side').innerHTML='<div class="sub">ไม่มีกระดาษในห้องนี้</div>';return}
   draft=p.items.slice();sel=-1;$('pick').value=idx;$('cnt').textContent=(idx+1)+' / '+list.length;store('rv_no',p.no);
-  var ph='';[['f','หน้า 1'],['b','หน้า 2']].forEach(function(q){ph+='<div class="pg" data-s="'+q[0]+'"><div class="im" role="img" aria-label="กระดาษคำตอบ '+q[1]+'" style="background-position:'+(q[0]==='f'?'0':'100%')+' 0"></div><div class="loading">กำลังโหลดรูป…</div><span class="lab">'+q[1]+'</span>';
+  var ph='',np=PAGES.length;PAGES.forEach(function(q,k){ph+='<div class="pg" data-s="'+q[0]+'"><div class="im" role="img" aria-label="กระดาษคำตอบ '+q[1]+'" style="background-size:'+np*100+'% 100%;background-position:'+(np>1?k/(np-1)*100:0)+'% 0"></div><div class="loading">กำลังโหลดรูป…</div><span class="lab">'+q[1]+'</span>';
     BOX.forEach(function(b,i){if(b[0]!==q[0])return;ph+='<div class="bx" data-i="'+i+'"><span class="tag"></span><i class="fl" title="ต้องตรวจทาน">!</i><i class="hd"></i></div>'});ph+='</div>'});
   $('pages').innerHTML=ph;placeAll();
   document.querySelectorAll('.bx').forEach(function(e){e.onclick=function(){if(!moved)pickItem(+e.dataset.i,false)}});
@@ -173,17 +182,17 @@ function loadPaper(){var p=cur();if(!p){$('pages').innerHTML='';$('side').innerH
     function(e){document.querySelectorAll('.pg .loading').forEach(function(x){x.textContent='โหลดรูปไม่สำเร็จ: '+e.message})});
   [idx+1,idx-1].forEach(function(j){var n=list[(j+list.length)%list.length];if(n)getImg(n).catch(function(){})});
 }
-function getImg(p){var k=room+'#'+p.no;if(!IMG[k])IMG[k]=rpc('teacherGetScan',[tok,room,p.no]).then(function(r){if(!r||!r.success)throw new Error((r&&r.message)||'ผิดพลาด');return r.image});IMG[k].catch(function(){delete IMG[k]});return IMG[k]}
+function getImg(p){var k=room+'#'+p.no;if(!IMG[k])IMG[k]=rpc('teacherGetScan',[tok,room,p.no,Q]).then(function(r){if(!r||!r.success)throw new Error((r&&r.message)||'ผิดพลาด');return r.image});IMG[k].catch(function(){delete IMG[k]});return IMG[k]}
 function dirty(){var p=cur();return draft.some(function(v,i){return v!==p.items[i]})}
 function render(){var p=cur(),o=p.items,t=sum(draft),FL=flags(p);
   document.querySelectorAll('.bx').forEach(function(e){var i=+e.dataset.i,g=draft[i],f=FULL[i];
     e.className='bx'+(g===0?' lost':g<f?' part':'')+(i in FL?' flag':'')+(i===sel?' sel':'');e.querySelector('.tag').textContent='ข้อ '+NAME[i]+'  '+fmt(g)+'/'+f;});
   var h='<div class="who">'+p.no+'. '+esc(p.name)+(p.reviewed?'<span class="rv y">✓ ตรวจทานแล้ว</span>':'<span class="rv n">ยังไม่ตรวจทาน</span>')+'</div><div class="sub">'+esc(room)+' · ข้อสอบชุด '+esc(p.set)+(p.reviewedAt?' · '+esc(p.reviewedAt):'')+'</div>';
-  h+='<div class="score"><b>'+s3(t)+'</b><span>/ 3</span><span class="was">('+fmt(t)+'/18'+(dirty()?' · ที่บันทึกไว้ '+s3(sum(o)):'')+')</span></div>';
+  h+='<div class="score"><b>'+s3(t)+'</b><span>/ '+MAX+'</span><span class="was">('+fmt(t)+'/'+TOTAL+(dirty()?' · ที่บันทึกไว้ '+s3(sum(o)):'')+')</span></div>';
   var web=p.published===null?'ยังไม่มีคะแนนบนเว็บ':'บนเว็บนักเรียนตอนนี้: '+p.published;
   h+='<div class="webs'+(p.published!==null&&Math.abs(Number(p.published)-Number(s3(sum(o))))>1e-9?' diff':'')+'">'+web+'</div>';
   if(p.note)h+='<div class="note">📝 '+esc(p.note)+'</div>';
-  h+='<div class="items">';var secs={0:'ข้อ 1',7:'ข้อ 2',12:'ข้อ 3'};
+  h+='<div class="items">';var secs=SECS;
   draft.forEach(function(g,i){if(secs[i])h+='<div class="sec">'+secs[i]+'</div>';
     var f=FULL[i],vals=[f,f/2,0],labs=f===2?['2','1','0']:['✓','½','✗'],ch=g!==o[i],fl=i in FL;
     h+='<div class="it'+(i===sel?' sel':'')+(ch?' ch':'')+'" data-i="'+i+'"><span class="nm">'+NAME[i]+(fl?'<span class="fx" title="ต้องตรวจทาน">!</span>':'')+'</span><span class="st">'+LONG[i]+'<br>'+(ch?'แก้ '+fmt(o[i])+' → '+fmt(g):'ได้ '+fmt(g)+'/'+f)+(p.orig&&p.orig[i]!==o[i]&&!ch?' <span style="color:var(--brand)">(เดิม '+fmt(p.orig[i])+')</span>':'')+(fl?'<span class="why">❗ '+esc(FL[i])+'</span>':'')+'</span><span class="btns">'+
@@ -204,7 +213,7 @@ function render(){var p=cur(),o=p.items,t=sum(draft),FL=flags(p);
 function pickItem(i,scroll){sel=i;render();var e=document.querySelector('.bx[data-i="'+i+'"]');if(scroll&&e)e.scrollIntoView({behavior:'smooth',block:'center'});
   var r=document.querySelector('.it[data-i="'+i+'"]');if(!scroll&&r)r.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function send(p,items,reviewed){busy=true;progress();
-  return rpc('teacherSaveReview',[tok,room,p.no,items,p.adj?JSON.stringify(p.adj):'',reviewed]).then(function(r){busy=false;
+  return rpc('teacherSaveReview',[tok,room,p.no,items,p.adj?JSON.stringify(p.adj):'',reviewed,Q]).then(function(r){busy=false;
     if(!r||!r.success){toast((r&&r.message)||'บันทึกไม่สำเร็จ');progress();return false}
     p.items=items.slice();p.score=r.score;if(r.published!==null&&r.published!==undefined)p.published=r.published;if(reviewed!==null){p.reviewed=!!reviewed;p.reviewedAt=reviewed?'เมื่อสักครู่':''}
     var o=$('pick').options[list.indexOf(p)];if(o)o.textContent=optText(p);
@@ -227,10 +236,11 @@ function go(fn){if(draft&&dirty())modal('ยังไม่ได้บันท
 $('prev').onclick=function(){go(function(){idx=(idx-1+list.length)%list.length;loadPaper()})};
 $('next').onclick=function(){go(function(){idx=(idx+1)%list.length;loadPaper()})};
 $('pick').onchange=function(e){var v=+e.target.value;$('pick').value=idx;go(function(){idx=v;loadPaper()})};
+$('qsel').onchange=function(){var v=this.value;this.value=Q;go(function(){store('rv_q',v);store('rv_no',null);store('rv_room',null);location.href=location.pathname+'?q='+encodeURIComponent(v)})};
 $('tabs').onclick=function(e){var b=e.target.closest('button');if(b&&b.dataset.r!==room)go(function(){store('rv_no',null);start(b.dataset.r)})};
 document.addEventListener('keydown',function(e){if(/SELECT|INPUT/.test(e.target.tagName)||$('modal').classList.contains('show'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
-$('pubBtn').onclick=function(){var n=list.length,left=list.filter(function(p){return !p.reviewed}).length;modal('ส่งคะแนน Quiz 1 ของ '+room+' ('+n+' คน) ขึ้นเว็บนักเรียน? คะแนนเดิมบนเว็บของคนเหล่านี้จะถูกแทนด้วยคะแนนในหน้านี้'+(left?' (มี '+left+' แผ่นที่ยังไม่ได้กดยืนยัน จะส่งคะแนนที่ตรวจไว้ขึ้นไปด้วย แก้ทีหลังได้ คะแนนบนเว็บจะเปลี่ยนตามทันทีที่บันทึก)':' · แก้ทีหลังได้ คะแนนบนเว็บจะเปลี่ยนตามทันทีที่บันทึก'),[['ส่งขึ้นเว็บ',function(){
-  busy=true;progress();rpc('teacherPublishReview',[tok,room]).then(function(r){busy=false;if(!r||!r.success){toast((r&&r.message)||'ส่งไม่สำเร็จ');progress();return}
+$('pubBtn').onclick=function(){var n=list.length,left=list.filter(function(p){return !p.reviewed}).length;modal('ส่งคะแนน '+TITLE+' ของ '+room+' ('+n+' คน) ขึ้นเว็บนักเรียน? คะแนนเดิมบนเว็บของคนเหล่านี้จะถูกแทนด้วยคะแนนในหน้านี้'+(left?' (มี '+left+' แผ่นที่ยังไม่ได้กดยืนยัน จะส่งคะแนนที่ตรวจไว้ขึ้นไปด้วย แก้ทีหลังได้ คะแนนบนเว็บจะเปลี่ยนตามทันทีที่บันทึก)':' · แก้ทีหลังได้ คะแนนบนเว็บจะเปลี่ยนตามทันทีที่บันทึก'),[['ส่งขึ้นเว็บ',function(){
+  busy=true;progress();rpc('teacherPublishReview',[tok,room,Q]).then(function(r){busy=false;if(!r||!r.success){toast((r&&r.message)||'ส่งไม่สำเร็จ');progress();return}
     list.forEach(function(p){p.published=Number(s3(sum(p.items)))});progress();render();toast('✓ ส่งคะแนน '+r.published+' คนขึ้นเว็บแล้ว')}).catch(function(e){busy=false;progress();if(e.message!=='expired')toast('ส่งไม่สำเร็จ: '+e.message)})},1],['ยกเลิก',null]])};
 window.addEventListener('beforeunload',function(e){if(draft&&dirty()){e.preventDefault();e.returnValue=''}});
 tok=load('gc_t');if(tok)start();else expire('');
