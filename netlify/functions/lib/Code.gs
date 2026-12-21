@@ -497,6 +497,10 @@ function getMyScores(token) {
         status: deriveStatus_(rawScore, full, type, rawStatus)
       };
     });
+    try {
+      const q = items.find(it => it.key === REVIEW_KEY);
+      if (q && q.score !== null && reviewRowFor_(scoreRow)) q.hasPaper = true;
+    } catch (e) { /* ไม่มีแท็บตรวจทาน ก็ไม่แสดงปุ่ม */ }
 
     let totalScore = 0, totalFull = 0, recordedScore = 0, recordedFull = 0;
     items.forEach(it => {
@@ -1427,18 +1431,28 @@ function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed
         sh.getRange(r._row, idx.reviewed).setValue(reviewed ? 'TRUE' : '');
         sh.getRange(r._row, idx.reviewedAt).setValue(reviewed ? new Date() : '');
       }
-      return { score: reviewScore3_(clean) };
+      /* ถ้าคนนี้มีคะแนนบนเว็บแล้ว แก้ที่นี่ = อัปเดตคะแนนบนเว็บด้วย */
+      const score = reviewScore3_(clean);
+      let published = null;
+      const st = reviewRoster_(classRoom)[String(Number(studentNo))];
+      if (st && str_(st.published) !== '' && !isScoreX_(st.published)) {
+        const ssh = getSheet_(SHEET_SCORES), sidx = headerIndex_(ssh), row = findRowById_(ssh, sidx, st.id);
+        if (row && sidx[REVIEW_KEY + '_score']) {
+          ssh.getRange(row, sidx[REVIEW_KEY + '_score']).setValue(score);
+          if (sidx.updatedAt) ssh.getRange(row, sidx.updatedAt).setValue(new Date());
+          published = score;
+        }
+      }
+      return { score: score, published: published };
     });
   });
 }
 
-/** ส่งคะแนนทั้งห้องขึ้นเว็บนักเรียน (เขียน quiz1_score) ทำได้เมื่อตรวจทานครบทุกแผ่น */
+/** ส่งคะแนนทั้งห้องขึ้นเว็บนักเรียน (เขียน quiz1_score) ส่งได้ทุกเมื่อ แม้ยังไม่ได้กดยืนยันว่าตรวจทานแล้ว */
 function teacherPublishReview(token, classRoom) {
   return teacherGuard_(token, () => withLock_(() => {
     const rows = readObjects_(reviewSheet_()).filter(r => normRoom_(r.classRoom) === normRoom_(classRoom));
     if (!rows.length) throw new Error('ไม่พบข้อมูลห้องนี้');
-    const left = rows.filter(r => str_(r.reviewed) === '' || str_(r.reviewed).toUpperCase() === 'FALSE');
-    if (left.length) throw new Error('ยังตรวจทานไม่ครบ เหลืออีก ' + left.length + ' แผ่น');
     const roster = reviewRoster_(classRoom);
     const sh = getSheet_(SHEET_SCORES);
     const col = getOrCreateCol_(sh, REVIEW_KEY + '_score');
@@ -1455,6 +1469,31 @@ function teacherPublishReview(token, classRoom) {
     });
     return { published: n };
   }));
+}
+
+/** นักเรียนดูกระดาษคำตอบ Quiz 1 ของตัวเอง (เห็นได้เมื่อครูส่งคะแนนขึ้นเว็บแล้ว) */
+function reviewRowFor_(roster) {
+  if (!roster) return null;
+  const sh = getSS_().getSheetByName(SHEET_REVIEW);
+  if (!sh) return null;
+  const r = findReviewRow_(sh, roster.classRoom, roster.studentNo);
+  return r && str_(r.pack) && Number(r.len) > 0 ? r : null;
+}
+
+function getMyPaper(token, key) {
+  try {
+    const id = sessionStudentId_(token);
+    if (!id) return fail_('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', { expired: true });
+    if (str_(key) !== REVIEW_KEY) return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
+    const me = loadRoster_().find(r => normId_(r.studentId) === id);
+    if (!me || str_(me[REVIEW_KEY + '_score']) === '') return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
+    const r = reviewRowFor_(me);
+    if (!r) return fail_('ยังไม่มีรูปกระดาษคำตอบของคุณในระบบ');
+    return { success: true, items: reviewItems_(r), full: REVIEW_FULL, set: toNum_(r.set),
+      scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
+  } catch (e) {
+    return fail_('เกิดข้อผิดพลาด: ' + e.message);
+  }
 }
 
 /** คืนตำแหน่งรูปสแกนใน Drive (ฝั่งเซิร์ฟเวอร์ดึงรูปต่อให้) */

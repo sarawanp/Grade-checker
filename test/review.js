@@ -25,11 +25,25 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   ok(r.papers[1].score === 1.7, 'score2 ' + r.papers[1].score);
   r = await api('teacherGetScan', tok, 'ม.4.1', 2);
   ok(r.success && r.image === 'data:image/jpeg;base64,' + Buffer.from([9, 8, 7]).toString('base64') && !r.scan, 'scan');
+  /* ส่งขึ้นเว็บได้แม้ยังไม่ยืนยันตรวจทาน */
   r = await api('teacherPublishReview', tok, 'ม.4.1');
-  ok(!r.success && /ไม่ครบ/.test(r.message), 'publish blocked');
+  ok(r.success && r.published === 2, 'publish before review');
+  ok(g.get('scores').values[2][4] === 1.7, 'early score ' + g.get('scores').values[2][4]);
+  /* นักเรียนดูกระดาษคำตอบตัวเอง */
+  r = await api('registerStudent', { classRoom: 'ม.4.1', studentNo: '2', studentId: '222', nickName: 'บี', password: 'secret12', confirm: 'secret12' });
+  ok(r.success, 'register ' + r.message);
+  const stok = (await api('loginStudent', '222', 'secret12')).token;
+  r = await api('getMyScores', stok);
+  const q1 = (r.items || []).find((x) => x.key === 'quiz1');
+  ok(!q1 || q1.hasPaper === true, 'hasPaper flag ' + JSON.stringify(q1));
+  r = await api('getMyPaper', stok, 'quiz1');
+  ok(r.success && r.image === 'data:image/jpeg;base64,' + Buffer.from([9, 8, 7]).toString('base64') && r.items.length === 16 && !r.scan, 'student paper ' + r.message);
+  ok(!(await api('getMyPaper', 'bad', 'quiz1')).success, 'paper needs login');
+  ok(!(await api('getMyPaper', stok, 'ws1')).success, 'paper only quiz1');
   const it2 = half.slice(); it2[15] = 0.5;
   r = await api('teacherSaveReview', tok, 'ม.4.1', 2, it2, '{"off":{"f":[0,-90]}}', true);
-  ok(r.success && r.score === 1.8, 'save ' + JSON.stringify(r));
+  ok(r.success && r.score === 1.8 && r.published === 1.8, 'save ' + JSON.stringify(r));
+  ok(g.get('scores').values[2][4] === 1.8, 'edit after publish syncs to web');
   ok(!(await api('teacherSaveReview', tok, 'ม.4.1', 2, it2.map(() => 0.3), '', true)).success, 'reject bad value');
   r = await api('teacherSaveReview', tok, 'ม.4.1', 1, full, '', true);
   r = await api('teacherGetReview', tok, 'ม.4.1');
