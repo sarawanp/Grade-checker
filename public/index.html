@@ -131,6 +131,7 @@
 .paperbtn:hover{background:#EDE9FE}
 .pov{position:fixed;inset:0;background:rgba(30,24,70,.6);z-index:120;display:none;overflow:auto;padding:14px}
 .pov.show{display:block}
+.pwy{background:#FFF8E6;border:1px solid #F3DFB0;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;line-height:1.6}.pwy ul{margin:4px 0 0;padding-left:18px}.pwy li{margin:2px 0}.pwt{font-weight:700}
 .pfb{background:#EEF6FF;border:1px solid #CFE3FF;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;line-height:1.6;white-space:pre-line}
 .pbox{max-width:860px;margin:0 auto;background:#fff;border-radius:20px;padding:16px 14px 20px;position:relative}
 .pbox h3{margin:0 34px 4px 4px;font-size:17px}.pbox .sub{margin:0 4px 10px;color:var(--muted);font-size:13px}
@@ -169,6 +170,7 @@
     <h3 id="povT">กระดาษคำตอบของฉัน</h3>
     <p class="sub" id="povS"></p>
     <div class="chips" id="povC"></div>
+    <div class="pwy" id="povW" style="display:none"></div>
     <div class="pfb" id="povF" style="display:none"></div>
     <div id="povP"></div>
   </div>
@@ -514,6 +516,9 @@
       if (!res || !res.success) { $('povS').textContent = (res && res.message) || 'โหลดไม่สำเร็จ'; $('povP').innerHTML = ''; if (res && res.expired) { doLogout(); } return; }
       var got = res.items.reduce(function (a, b) { return a + b; }, 0), tot = res.full.reduce(function (a, b) { return a + b; }, 0);
       $('povS').textContent = 'ได้ ' + got + ' จาก ' + tot + ' คะแนนดิบ (คิดเป็น ' + it.score + ' / ' + it.fullScore + ') · แตะรูปเพื่อขยาย';
+      var why = res.why || {}, wl = [];
+      res.items.forEach(function (g, i) { if (why[i]) wl.push('<li><b>' + esc((res.names || [])[i] || ('ข้อ ' + (i + 1))) + '</b> ได้ ' + g + '/' + res.full[i] + ' — ' + esc(why[i]) + '</li>'); });
+      $('povW').style.display = wl.length ? '' : 'none'; $('povW').innerHTML = wl.length ? '<div class="pwt">เหตุผลที่ได้คะแนนแต่ละข้อ</div><ul>' + wl.join('') + '</ul>' : '';
       $('povF').style.display = res.fb ? '' : 'none'; $('povF').textContent = res.fb ? '💬 ครูฝากบอก: ' + res.fb : '';
       $('povC').innerHTML = res.items.map(function (g, i) { var f = res.full[i];
         return '<span class="' + (g === 0 ? 'lost' : g < f ? 'part' : '') + '">' + esc((res.names || [])[i] || ('ข้อ ' + (i + 1))) + ' ' + g + '/' + f + '</span>'; }).join('');

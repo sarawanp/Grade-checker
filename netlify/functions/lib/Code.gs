@@ -1335,8 +1335,40 @@ const REVIEWS = {
   quiz1: { title: 'Quiz 1', pages: 2, max: 3, full: [1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     names: ['1(ก) t', '1(ก) Δt', '1(ก) Δx', '1(ก) v', '1(ข)', '1(ค)', '1(ง)', '2(ก)', '2(ข)', '2(ค)', '2(ง)', '2(จ)', '3(ก)', '3(ข)', '3(ค)', '3(ง)'] },
   quiz2: { title: 'Quiz 2', pages: 3, max: 3, full: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1],
-    names: ['1(ก) t', '1(ก) Δt', '1(ก) Δx', '1(ก) v', '1(ข)', '1(ค)', '1(ง)', '2(ก)', '2(ข)', '2(ค)', '3(ก)', '3(ข)', '3(ค)', '3(ง)', '4(ก)', '4(ข)', '4(ค)', '4(ง)'] }
+    names: ['1(ก) t', '1(ก) Δt', '1(ก) Δx', '1(ก) v', '1(ข)', '1(ค)', '1(ง)', '2(ก)', '2(ข)', '2(ค)', '3(ก)', '3(ข)', '3(ค)', '3(ง)', '4(ก)', '4(ข)', '4(ค)', '4(ง)'],
+    /* เหตุผลเริ่มต้นเมื่อได้ไม่เต็ม: [ได้บางส่วน, ได้ 0] — ครูแก้รายคนได้ (คอลัมน์ why) */
+    whyDef: [
+      ['', 'เวลาต้องนับสะสมจากจุด 0: จุด 10, 20, 30 ห่างกันทีละ 10 ช่วงจุด ช่วงละ 0.02 s ดังนั้น t = 0, 0.2, 0.4, 0.6 s'],
+      ['Δt ถูกเพียงบางช่วง', 'Δt ของแต่ละช่วง (10 ช่วงจุด) = 10 × 0.02 = 0.2 s'],
+      ['Δx ถูกเพียงบางช่วง', 'Δx = ตำแหน่งปลาย − ตำแหน่งต้นของแต่ละช่วง (ไม่ใช่ตำแหน่งสะสม)'],
+      ['หาร Δx ÷ Δt ถูกวิธี แต่ใช้ค่าที่ผิดมาจากช่องก่อนหน้า หรือผิดบางช่วง', 'v = Δx ÷ Δt ของแต่ละช่วง'],
+      ['วิธีหา a ถูก แต่คำตอบไม่ถูก (เช่น ไม่แปลง cm/s² เป็น m/s² หรือใช้ค่าที่ผิดมาจากตาราง)', 'a = (v₂ − v₁) ÷ Δt จากความเร็ว 2 ช่วงที่ติดกัน (Δt = 0.2 s) แล้วแปลง cm/s² เป็น m/s² (÷ 100)'],
+      ['ใช้ ΣF = ma ถูก แต่ใช้ค่า a ที่ผิดมาจากข้อ (ข) หรือตอบไม่ครบ (ΣF และจำนวนนอต)', 'ΣF = ma (มวลเป็น kg, a เป็น m/s²) แล้วจำนวนนอต = ΣF ÷ 1 N'],
+      ['ตอบถูกว่าความเร่งเพิ่มหรือลด แต่ไม่ได้บอกว่าเป็นกี่เท่า หรือไม่ได้ให้เหตุผล', 'ต้องบอกว่า a เปลี่ยนเป็นกี่เท่า พร้อมเหตุผลจาก a = ΣF ÷ m'],
+      ['ค่าที่ใช้ต่อในข้อ (ข) ถูก แต่ไม่ได้เขียนแรงลัพธ์ให้ชัดเจน', 'ΣF = F − f เพราะแรงเสียดทานมีทิศตรงข้ามกับแรงผลัก'],
+      ['วิธีถูก (a = ΣF ÷ m) แต่ใช้ ΣF ที่ผิดมาจากข้อ (ก) หรือคำนวณผิด', 'a = ΣF ÷ m'],
+      ['ขนาดถูก แต่เครื่องหมายผิด หรือไม่ได้อธิบายความหมายของเครื่องหมาย', 'เหลือแรงเสียดทานแรงเดียว a = −f ÷ m เป็นลบ หมายถึงความเร่งมีทิศตรงข้ามการเคลื่อนที่ กล่องจึงช้าลง'],
+      ['ขนาดถูก แต่ไม่ได้ระบุเครื่องหมายลบ (แรงที่ B ทำต่อ A มีทิศไปทางซ้าย)', 'ตามกฎข้อที่ 3 แรงที่ B ทำต่อ A มีขนาดเท่ากับแรงที่ A ผลัก B แต่ทิศตรงข้าม จึงเป็นลบ'],
+      ['ถูกเพียงค่าเดียว — a ของแต่ละคน = แรงที่กระทำต่อคนนั้น ÷ มวลของคนนั้น', 'a_A = F_A ÷ m_A และ a_B = F_B ÷ m_B'],
+      ['ถูกเพียงค่าเดียว — เริ่มจากหยุดนิ่ง v = a × t ของแต่ละคน', 'จาก a = (v₂ − v₁) ÷ t เมื่อ v₁ = 0 จะได้ v₂ = a × t ของแต่ละคน'],
+      ['ตอบได้เพียงส่วนเดียว — ต้องบอกทั้งว่าไม่หักล้างเพราะกระทำต่อวัตถุคนละก้อน และ a ต่างกันเพราะมวลต่างกัน', 'ไม่หักล้างเพราะแรงคู่นี้กระทำต่อวัตถุคนละก้อน และ a ต่างกันเพราะมวลต่างกัน (a = F ÷ m)'],
+      ['คำตอบถูก แต่ไม่ได้ให้เหตุผล หรือเหตุผลไม่ครบ', 'คำตอบหรือเหตุผลยังไม่ถูกต้อง หรือไม่ได้ตอบ'],
+      ['คำตอบถูก แต่ไม่ได้ให้เหตุผล หรือเหตุผลไม่ครบ', 'คำตอบหรือเหตุผลยังไม่ถูกต้อง หรือไม่ได้ตอบ'],
+      ['คำตอบถูก แต่ไม่ได้ให้เหตุผล หรือเหตุผลไม่ครบ', 'คำตอบหรือเหตุผลยังไม่ถูกต้อง หรือไม่ได้ตอบ'],
+      ['คำตอบถูก แต่ไม่ได้ให้เหตุผล หรือเหตุผลไม่ครบ', 'คำตอบหรือเหตุผลยังไม่ถูกต้อง หรือไม่ได้ตอบ']] }
 };
+
+/** เหตุผลที่นักเรียนเห็น: ของครูรายคนก่อน ไม่มีก็ใช้ค่าเริ่มต้นตามระดับคะแนน */
+function finalWhy_(items, why, cfg) {
+  const out = {}, def = cfg.whyDef || [];
+  items.forEach((g, i) => {
+    if (!(g < cfg.full[i])) return;   /* ได้เต็มไม่ต้องมีเหตุผล */
+    const own = why[i] || why[String(i)];
+    if (own) out[i] = own;
+    else if (def[i]) { const t = def[i][g > 0 ? 0 : 1]; if (t) out[i] = t; }
+  });
+  return out;
+}
 const REVIEW_KEY = 'quiz1';   /* ค่าเริ่มต้นเมื่อหน้าเว็บไม่ได้ระบุ */
 
 function reviewCfg_(quiz) {
@@ -1378,7 +1410,7 @@ function reviewRoster_(room, cfg) {
 }
 
 function reviewInfo_(cfg) {
-  return { quiz: cfg.key, title: cfg.title, pages: cfg.pages, max: cfg.max, total: cfg.total, full: cfg.full, names: cfg.names,
+  return { quiz: cfg.key, title: cfg.title, pages: cfg.pages, max: cfg.max, total: cfg.total, full: cfg.full, names: cfg.names, whyDef: cfg.whyDef || [],
     quizzes: Object.keys(REVIEWS).map(k => ({ key: k, title: REVIEWS[k].title })) };
 }
 
@@ -1405,7 +1437,7 @@ function teacherGetReview(token, classRoom, quiz) {
       const pub = st.published;
       return {
         no: Number(no), name: st.name || '', set: toNum_(r.set), items: items, orig: orig,
-        note: str_(r.note), fb: str_(r.fb), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
+        note: str_(r.note), fb: str_(r.fb), why: parseWhy_(r.why), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
         reviewedAt: fmtDate_(r.reviewedAt), score: reviewScore3_(items, cfg), hasScan: !!(str_(r.pack) && Number(r.len) > 0),
         published: (pub === '' || pub == null) ? null : (isScoreX_(pub) ? 'x' : toNum_(pub))
       };
@@ -1420,13 +1452,18 @@ function findReviewRow_(sh, room, no) {
   return readObjects_(sh).find(r => normRoom_(r.classRoom) === normRoom_(room) && sameNumber_(r.studentNo, no));
 }
 
-function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed, quiz) {
+/** เหตุผลรายข้อ: JSON {"<index>": "ข้อความ"} */
+function parseWhy_(v) {
+  try { const o = JSON.parse(str_(v) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; }
+}
+
+function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed, quiz, whyJson) {
   return teacherGuard_(token, () => {
     const cfg = reviewCfg_(quiz);
     if (!Array.isArray(items) || items.length !== cfg.full.length) throw new Error('ข้อมูลคะแนนไม่ครบ');
     const clean = items.map((v, i) => {
       const n = Number(v), f = cfg.full[i];
-      if (!(n === 0 || n === f || n === f / 2)) throw new Error('คะแนนข้อที่ ' + (i + 1) + ' ไม่ถูกต้อง');
+      if (!(n >= 0 && n <= f && Math.round(n * 2) === n * 2)) throw new Error('คะแนนข้อที่ ' + (i + 1) + ' ไม่ถูกต้อง');
       return n;
     });
     let adj = '';
@@ -1442,6 +1479,11 @@ function teacherSaveReview(token, classRoom, studentNo, items, adjJson, reviewed
       const idx = headerIndex_(sh);
       sh.getRange(r._row, idx.i1, 1, cfg.full.length).setValues([clean]);
       sh.getRange(r._row, idx.adj).setValue(adj);
+      if (whyJson !== undefined && whyJson !== null && idx.why) {
+        const w = parseWhy_(whyJson), wout = {};
+        Object.keys(w).forEach(k => { const t = String(w[k] || '').trim(); if (t && Number(k) >= 0 && Number(k) < cfg.full.length) wout[k] = t.slice(0, 500); });
+        sh.getRange(r._row, idx.why).setValue(Object.keys(wout).length ? JSON.stringify(wout) : '');
+      }
       if (reviewed !== null && reviewed !== undefined) {
         sh.getRange(r._row, idx.reviewed).setValue(reviewed ? 'TRUE' : '');
         sh.getRange(r._row, idx.reviewedAt).setValue(reviewed ? new Date() : '');
@@ -1507,7 +1549,7 @@ function getMyPaper(token, key) {
     if (!me || str_(me[cfg.key + '_score']) === '') return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
     const r = reviewRowFor_(me, cfg);
     if (!r) return fail_('ยังไม่มีรูปกระดาษคำตอบของคุณในระบบ');
-    return { success: true, items: reviewItems_(r, cfg), full: cfg.full, names: cfg.names, pages: cfg.pages, set: toNum_(r.set), fb: str_(r.fb),
+    return { success: true, items: reviewItems_(r, cfg), full: cfg.full, names: cfg.names, pages: cfg.pages, set: toNum_(r.set), fb: str_(r.fb), why: finalWhy_(reviewItems_(r, cfg), parseWhy_(r.why), cfg),
       scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
   } catch (e) {
     return fail_('เกิดข้อผิดพลาด: ' + e.message);
