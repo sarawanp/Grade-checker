@@ -13,7 +13,7 @@ const CODE = new vm.Script(CODE_SRC, { filename: 'Code.gs' });
 const CACHE_SHEET = '_cache';
 /* ข้อมูลตั้งต้นของการตรวจทาน Quiz 1 (ไฟล์ JSON ในโฟลเดอร์ Drive ส่วนตัวที่แชร์ให้ service account) */
 const REVIEW_SHEET = 'quiz1Review';
-const REVIEW_FNS = new Set(['teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan']);
+const REVIEW_FNS = new Set(['teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag']);
 const REVIEW_SEED_FILE = '1H4C-1HcbOYGOhVOY6Xiqk8MplN7R5I8m';
 const SCAN_MAX = 3 * 1024 * 1024;
 const PROPS_SHEET = '_props';
@@ -27,7 +27,7 @@ const ALLOWED = new Set([
   'teacherSetAttendanceBulk', 'teacherGetScores', 'teacherGetScorePair', 'teacherSetScore', 'teacherSetAssignmentWeek', 'teacherGetStudents',
   'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos',
   'gameIdentify', 'gameLog', 'teacherGameData',
-  'teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan'
+  'teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag'
 ]);
 
 function colLetter(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }

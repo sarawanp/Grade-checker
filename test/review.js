@@ -38,6 +38,18 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   ok(!q1 || q1.hasPaper === true, 'hasPaper flag ' + JSON.stringify(q1));
   r = await api('getMyPaper', stok, 'quiz1');
   ok(r.success && r.image === 'data:image/jpeg;base64,' + Buffer.from([9, 8, 7]).toString('base64') && r.items.length === 16 && !r.scan, 'student paper ' + r.message);
+  /* ครูติ๊ก "คำตอบไม่ตรงชุด" → นักเรียนเห็นข้อความให้ติดต่อครู */
+  ok(!(await api('teacherSetReviewFlag', 'bad', 'ม.4.1', 2, 'quiz1', true)).success, 'flag needs teacher');
+  r = await api('teacherSetReviewFlag', tok, 'ม.4.1', 2, 'quiz1', true);
+  ok(r.success && r.flag === true, 'set flag');
+  r = await api('teacherGetReview', tok, 'ม.4.1');
+  ok(r.papers[1].flag === true && r.papers[0].flag === false, 'flag in review');
+  r = await api('getMyPaper', stok, 'quiz1');
+  ok(!r.success && r.flag === true && /ชุดที่ไม่ใช่ของตนเอง/.test(r.message) && !r.image, 'flagged paper hidden');
+  r = await api('teacherSetReviewFlag', tok, 'ม.4.1', 2, 'quiz1', false);
+  ok(r.success && r.flag === false, 'unflag');
+  r = await api('getMyPaper', stok, 'quiz1');
+  ok(r.success && r.image, 'paper back after unflag');
   ok(!(await api('getMyPaper', 'bad', 'quiz1')).success, 'paper needs login');
   ok(!(await api('getMyPaper', stok, 'ws1')).success, 'paper only quiz1');
   const it2 = half.slice(); it2[15] = 0.5;

@@ -498,7 +498,14 @@ function getMyScores(token) {
       };
     });
     try {
-      items.forEach(it => { if (REVIEWS[it.key] && it.score !== null && reviewRowFor_(scoreRow, reviewCfg_(it.key))) it.hasPaper = true; });
+      items.forEach(it => {
+        if (!REVIEWS[it.key] || it.score === null) return;
+        const r = reviewAnyRow_(scoreRow, reviewCfg_(it.key));
+        if (!r) return;
+        /* ครูติ๊ก "คำตอบไม่ตรงชุด": ซ่อนคะแนนและกระดาษ ให้นักเรียนมาติดต่อครู */
+        if (isFlag_(r.flag)) { it.score = null; it.flag = true; it.flagMsg = REVIEW_FLAG_MSG; it.status = 'ติดต่อครู'; return; }
+        if (str_(r.pack) && Number(r.len) > 0) it.hasPaper = true;
+      });
     } catch (e) { /* ไม่มีแท็บตรวจทาน ก็ไม่แสดงปุ่ม */ }
 
     let totalScore = 0, totalFull = 0, recordedScore = 0, recordedFull = 0;
@@ -1437,7 +1444,7 @@ function teacherGetReview(token, classRoom, quiz) {
       const pub = st.published;
       return {
         no: Number(no), name: st.name || '', set: toNum_(r.set), items: items, orig: orig,
-        note: str_(r.note), fb: str_(r.fb), why: parseWhy_(r.why), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
+        note: str_(r.note), fb: str_(r.fb), why: parseWhy_(r.why), flag: isFlag_(r.flag), adj: adj, reviewed: str_(r.reviewed) !== '' && str_(r.reviewed).toUpperCase() !== 'FALSE',
         reviewedAt: fmtDate_(r.reviewedAt), score: reviewScore3_(items, cfg), hasScan: !!(str_(r.pack) && Number(r.len) > 0),
         published: (pub === '' || pub == null) ? null : (isScoreX_(pub) ? 'x' : toNum_(pub))
       };
@@ -1531,6 +1538,28 @@ function teacherPublishReview(token, classRoom, quiz) {
 }
 
 /** นักเรียนดูกระดาษคำตอบของตัวเอง (เห็นได้เมื่อครูส่งคะแนนขึ้นเว็บแล้ว) */
+const REVIEW_FLAG_MSG = 'ตรวจพบคำตอบที่ตรงกับข้อสอบชุดที่ไม่ใช่ของตนเอง กรุณาติดต่ออาจารย์';
+function isFlag_(v) { const t = str_(v).toUpperCase(); return t !== '' && t !== 'FALSE' && t !== '0'; }
+
+function reviewAnyRow_(roster, cfg) {
+  if (!roster) return null;
+  const sh = getSS_().getSheetByName(cfg.sheet);
+  return sh ? (findReviewRow_(sh, roster.classRoom, roster.studentNo) || null) : null;
+}
+
+/** ครูติ๊ก/เอาติ๊กออก "คำตอบไม่ตรงชุด" (คอลัมน์ flag ในแท็บตรวจทาน) */
+function teacherSetReviewFlag(token, classRoom, studentNo, quiz, on) {
+  return teacherGuard_(token, () => withLock_(() => {
+    const cfg = reviewCfg_(quiz);
+    const sh = reviewSheet_(cfg);
+    const r = sh && findReviewRow_(sh, classRoom, studentNo);
+    if (!r) throw new Error('ไม่พบกระดาษของเลขที่นี้');
+    const col = getOrCreateCol_(sh, 'flag');
+    sh.getRange(r._row, col).setValue(on ? 'TRUE' : '');
+    return { flag: !!on };
+  }));
+}
+
 function reviewRowFor_(roster, cfg) {
   if (!roster) return null;
   const sh = getSS_().getSheetByName(cfg.sheet);
@@ -1547,6 +1576,8 @@ function getMyPaper(token, key) {
     const cfg = reviewCfg_(key);
     const me = loadRoster_().find(r => normId_(r.studentId) === id);
     if (!me || str_(me[cfg.key + '_score']) === '') return fail_('ยังไม่มีกระดาษคำตอบของงานนี้');
+    const any = reviewAnyRow_(me, cfg);
+    if (any && isFlag_(any.flag)) return fail_(REVIEW_FLAG_MSG, { flag: true });
     const r = reviewRowFor_(me, cfg);
     if (!r) return fail_('ยังไม่มีรูปกระดาษคำตอบของคุณในระบบ');
     return { success: true, items: reviewItems_(r, cfg), full: cfg.full, names: cfg.names, pages: cfg.pages, set: toNum_(r.set), fb: str_(r.fb), why: finalWhy_(reviewItems_(r, cfg), parseWhy_(r.why), cfg),

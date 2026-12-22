@@ -123,6 +123,8 @@
 .t-full .halo{background:radial-gradient(circle,#FFF4C2 0%,#FFE680 60%,#FFD54A 100%)}.t-full .sc{color:#E0A100}.t-full .ok{background:linear-gradient(135deg,#F5B700,#FF8A3D)}
 .t-near .halo{background:radial-gradient(circle,#F3EEFF 0%,#DDD3FF 70%,#C7B8FF 100%)}.t-near .sc{color:var(--primary)}.t-near .ok{background:linear-gradient(135deg,#6C63FF,#A78BFA)}
 .t-half .halo{background:radial-gradient(circle,#E8FBF4 0%,#C6F2E1 70%,#9DE6CB 100%)}.t-half .sc{color:#0E9F6E}.t-half .ok{background:linear-gradient(135deg,#10B981,#34D399)}
+.t-flag .halo{background:radial-gradient(circle,#FFF1F2 0%,#FFE0E3 70%,#FECDD3 100%)}.t-flag .sc,.t-flag .stars{display:none}.t-flag .ok{background:linear-gradient(135deg,#6C63FF,#A78BFA)}
+.t-flag .msg{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:14px;padding:12px 14px;text-align:left}
 .t-low .halo{background:radial-gradient(circle,#FFF0F3 0%,#FFD6DF 70%,#FFB8C8 100%)}.t-low .sc{color:#E8557A}.t-low .ok{background:linear-gradient(135deg,#F472B6,#FB7185)}
 /* confetti */
 .cf{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:.9;animation:fall linear forwards}
@@ -444,6 +446,7 @@
   function badge(it) {
     var s = it.status, cls = 'gray';
     if (it.score === null && (s === 'ยังไม่มีคะแนน' || s === 'ยังไม่ได้สอบ')) return '';
+    if (it.flag) return '<span class="pill red">⚠️ ติดต่อครู</span>';
     if (s === 'แก้ไข') cls = 'orange';
     else if (s === 'ส่งแล้ว' || s === 'สอบแล้ว') cls = 'green';
     else if (s === 'ยังไม่ได้ส่ง') cls = 'red';
@@ -479,7 +482,22 @@
       $('pop').appendChild(c); setTimeout(() => c.remove(), 3400);
     }
   }
+  var FLAG_ICON = '<svg viewBox="0 0 64 64"><path d="M32 8L58 54H6z" fill="#FB7185" stroke="#E11D48" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 24v14" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46" r="3.2" fill="#fff"/></svg>';
+  function openFlag(it, btn) {
+    lastBtn = btn; curIt = it;
+    $('pPaper').classList.add('hidden');
+    $('pop').className = 'pop t-flag';
+    $('pIcon').innerHTML = FLAG_ICON;
+    $('pName').textContent = it.name;
+    $('pTitle').textContent = 'ยังแสดงคะแนนไม่ได้';
+    $('pMsg').textContent = it.flagMsg || 'กรุณาติดต่ออาจารย์';
+    $('pOk').textContent = 'รับทราบ';
+    $('pStars').innerHTML = '';
+    $('ov').classList.add('show');
+    $('pOk').focus();
+  }
   function openScore(it, btn) {
+    if (it.flag) return openFlag(it, btn);
     lastBtn = btn; curIt = it;
     $('pPaper').classList.toggle('hidden', !it.hasPaper);
     var full = Number(it.fullScore), tier = tierOf(Number(it.score), full), T = TEXT[tier];
@@ -581,7 +599,7 @@
           html += '<tr><td class="name">' + (s.name ? '<span class="secl">' + esc(s.name) + ' :</span> ' : '') + esc(it.name) + '</td>' +
             '<td class="muted">' + esc(it.dueDate || '-') + '</td>' +
             '<td class="muted">' + it.fullScore + '</td>' +
-            '<td class="got">' + (it.score === null ? '-' : isExam(it)
+            '<td class="got">' + (it.flag ? '<button class="peek" data-i="' + myItems.indexOf(it) + '">กดดูคะแนน</button>' : it.score === null ? '-' : isExam(it)
               ? '<button class="peek" data-i="' + myItems.indexOf(it) + '">กดดูคะแนน</button>'
               : esc(it.score)) + '</td>' +
             '<td>' + badge(it) + '</td></tr>';
