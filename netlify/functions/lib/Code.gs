@@ -1608,6 +1608,68 @@ const EXAM_KEY = 'midterm';
 const EXAM_SHEET = 'midtermReview';
 const EXAM_ITEMS = 'midtermItems';
 const EXAM_ESSAY = 10;
+const EXAM_PASS = 12;   /* เกณฑ์ผ่าน และเพดานคะแนนหลังแก้สอบ */
+
+function examMcKeys_(sh) {
+  return readObjects_(sh).filter(o => /^\d+$/.test(str_(o.no))).map(o => str_(o.key));
+}
+
+/** คะแนนที่หายไปของแต่ละข้อ: {'1':0.5,'e3':0.25} เฉพาะข้อที่ยังไม่ได้เต็ม */
+function examLost_(r, keys) {
+  const lost = {}, ans = str_(r.answers);
+  keys.forEach((k, i) => { if (ans[i] !== k) lost[i + 1] = 0.5; });
+  examEssay_(r).forEach((v, i) => { if (v < 0.5) lost['e' + (i + 1)] = 0.5 - v; });
+  return lost;
+}
+
+function examFix_(r) {
+  try { return JSON.parse(str_(r.fix) || '{}') || {}; } catch (e) { return {}; }
+}
+
+/** คะแนนเดิม + ข้อที่แก้ถูก แต่ไม่เกินเกณฑ์ผ่าน (คนที่ได้เกินอยู่แล้วคงคะแนนเดิม) */
+function examScore_(lost, fix) {
+  let base = 20, add = 0;
+  Object.keys(lost).forEach(k => { base -= lost[k]; if (fix[k] === 'ok') add += lost[k]; });
+  return { base: base, score: Math.max(base, Math.min(EXAM_PASS, base + add)) };
+}
+
+/** ครูติ๊กผลแก้สอบ: changes = {'3':'ok','e2':'lock','7':''} แล้วปรับคะแนนบนเว็บตาม
+ *  ถ้าคะแนนบนเว็บถูกแก้ด้วยมือจนไม่ตรงกับระบบ จะไม่เขียนทับจนกว่าครูยืนยัน (force) */
+function teacherSaveExamFix(token, classRoom, studentNo, changes, force) {
+  return teacherGuard_(token, () => {
+    if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw new Error('ข้อมูลไม่ถูกต้อง');
+    return withLock_(() => {
+      const sh = examSheets_();
+      const st = reviewRoster_(classRoom, { key: EXAM_KEY })[String(Number(studentNo))];
+      const r = st && readObjects_(sh.review).find(x => normId_(x.studentId) === st.id);
+      if (!r) throw new Error('ไม่พบข้อมูลสอบของเลขที่นี้');
+      const lost = examLost_(r, examMcKeys_(sh.items)), fix = examFix_(r);
+      const before = examScore_(lost, fix).score;
+      Object.keys(changes).forEach(k => {
+        const v = str_(changes[k]);
+        if (!Object.prototype.hasOwnProperty.call(lost, k)) throw new Error('ข้อ ' + k + ' ได้คะแนนเต็มอยู่แล้ว');
+        if (v === '') delete fix[k];
+        else if (v === 'ok' || v === 'lock') fix[k] = v;
+        else throw new Error('สถานะไม่ถูกต้อง');
+      });
+      const col = getOrCreateCol_(sh.review, 'fix'), at = getOrCreateCol_(sh.review, 'fixAt');
+      sh.review.getRange(r._row, col).setValue(Object.keys(fix).length ? JSON.stringify(fix) : '');
+      sh.review.getRange(r._row, at).setValue(new Date());
+      const score = examScore_(lost, fix).score;
+      let web = (str_(st.published) === '' || isScoreX_(st.published)) ? null : toNum_(st.published);
+      let conflict = false;
+      if (web !== null && web !== score) {
+        if (force === true || Math.abs(web - before) < 0.001) {
+          const ssh = getSheet_(SHEET_SCORES), sidx = headerIndex_(ssh), row = findRowById_(ssh, sidx, st.id);
+          ssh.getRange(row, sidx[EXAM_KEY + '_score']).setValue(score);
+          if (sidx.updatedAt) ssh.getRange(row, sidx.updatedAt).setValue(new Date());
+          web = score;
+        } else conflict = true;
+      }
+      return { fix: fix, score: score, web: web, conflict: conflict };
+    });
+  });
+}
 
 function examSheets_() {
   const ss = getSS_();
@@ -1659,11 +1721,11 @@ function teacherGetExam(token, classRoom) {
     const students = all.filter(r => normRoom_(r.classRoom) === normRoom_(room)).map(r => {
       const id = normId_(r.studentId), st = byId[id] || {};
       seen[id] = true;
-      return { no: st.no || Number(r.studentNo), name: st.name || '', answers: str_(r.answers), essay: examEssay_(r), check: str_(r.check), note: str_(r.note),
+      return { no: st.no || Number(r.studentNo), name: st.name || '', answers: str_(r.answers), essay: examEssay_(r), check: str_(r.check), note: str_(r.note), fix: examFix_(r),
         hasScan: !!(str_(r.pack) && Number(r.len) > 0), web: (st.web === '' || st.web == null) ? null : toNum_(st.web) };
     }).sort((a, b) => a.no - b.no);
     const absent = Object.keys(byId).filter(id => !seen[id]).map(id => ({ no: byId[id].no, name: byId[id].name })).sort((a, b) => a.no - b.no);
-    return { rooms: rooms, room: room, mc: mc, essay: essay, stats: stats, students: students, absent: absent };
+    return { rooms: rooms, room: room, mc: mc, essay: essay, stats: stats, students: students, absent: absent, pass: EXAM_PASS };
   });
 }
 

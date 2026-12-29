@@ -33,6 +33,31 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   r = await api('teacherGetExamSheet', tok, 'ม.4.1', 1);
   ok(r.success && r.image === 'data:image/jpeg;base64,' + Buffer.from([2, 3]).toString('base64') && !r.scan, 'image');
   ok(!(await api('teacherGetExamSheet', tok, 'ม.4.2', 1)).success, 'no image message');
+  /* ติ๊กผลแก้สอบ: ข้อมูลจำลองมี 2 ข้อกา + อัตนัย 10 ส่วน ระบบคิดจากเต็ม 20 หักข้อที่หาย (เฉลย 1,2: ตอบถูกทั้งคู่; อัตนัยหาย 9 ส่วน = 15.5) */
+  ok(!(await api('teacherSaveExamFix', 'bad', 'ม.4.1', 1, { e2: 'ok' })).success, 'fix needs teacher');
+  const rv = g.get('midtermReview'), sc = g.get('scores');
+  rv.values[1][3] = '34';                                     /* ผิดทั้ง 2 ข้อกา → 14.5 */
+  rv.values[1][4] = 0;                                        /* → 14 */
+  r = await api('teacherSaveExamFix', tok, 'ม.4.1', 1, { 1: 'ok', e2: 'lock' });
+  ok(r.success && r.score === 14 && r.conflict && r.web === 1.5 && sc.values[1][4] === 1.5, 'above pass keeps base; manual web score not overwritten ' + JSON.stringify(r));
+  r = await api('teacherSaveExamFix', tok, 'ม.4.1', 1, {}, true);
+  ok(r.success && r.web === 14 && sc.values[1][4] === 14, 'force writes');
+  r = await api('teacherGetExam', tok, 'ม.4.1');
+  ok(r.students[0].fix['1'] === 'ok' && r.students[0].fix.e2 === 'lock' && r.pass === 12, 'fix persisted');
+  /* คะแนนเดิมต่ำกว่าเกณฑ์: เพิ่มข้อกาให้ครบ 30 ข้อ */
+  const it = g.get('midtermItems'); for (let n = 3; n <= 30; n++) it.values.push([n, 'A', 't', 'q', 'a', 'b', 'c', 'd', 1, 'g']);
+  rv.values[1][3] = '1'.repeat(20) + '2'.repeat(10); rv.values[1][rv.values[0].indexOf('fix')] = '';   /* ข้อ 2 เฉลย 2 → ถูก 19 = 9.5 อัตนัย 0 */
+  sc.values[1][4] = 9.5;
+  r = await api('teacherSaveExamFix', tok, 'ม.4.1', 1, { 2: 'ok', 21: 'ok', 22: 'lock', e1: 'ok' });
+  ok(r.success && r.score === 11 && r.web === 11 && sc.values[1][4] === 11, 'adds per item ' + JSON.stringify(r));
+  r = await api('teacherSaveExamFix', tok, 'ม.4.1', 1, { 23: 'ok', 24: 'ok', 25: 'ok', 26: 'ok' });
+  ok(r.score === 12 && sc.values[1][4] === 12, 'capped at pass');
+  r = await api('teacherSaveExamFix', tok, 'ม.4.1', 1, { 23: '', 24: '', 25: '', 26: '', e1: '' });
+  ok(r.score === 10.5 && sc.values[1][4] === 10.5 && r.fix[22] === 'lock', 'undo');
+  ok(!(await api('teacherSaveExamFix', tok, 'ม.4.1', 1, { 1: 'ok' })).success, 'reject already-correct item');
+  ok(!(await api('teacherSaveExamFix', tok, 'ม.4.1', 1, { 23: 'zzz' })).success && sc.values[1][4] === 10.5, 'reject bad state');
+  r = await api('teacherSaveExamFix', tok, 'ม.4.2', 1, { 1: 'ok' });
+  ok(r.success && sc.values[1][4] === 10.5 && sc.values[2][4] === '', 'other students untouched');
   /* นักเรียนต้องไม่เห็นอะไรจากส่วนนี้ */
   await api('registerStudent', { classRoom: 'ม.4.1', studentNo: '1', studentId: '111', nickName: 'บี', password: 'secret12', confirm: 'secret12' });
   const stok = (await api('loginStudent', '111', 'secret12')).token;
@@ -42,6 +67,6 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   ok(!(await api('getMyPaper', stok, 'midterm')).success, 'student paper blocked');
   ok(!(await api('teacherGetExam', stok, 'ม.4.1')).success && !(await api('teacherGetExamSheet', stok, 'ม.4.1', 1)).success, 'student token rejected');
   asked = []; await api('getMyScores', stok); ok(!asked.includes('midtermItems') && !asked.includes('midtermReview'), 'key never loaded for students');
-  ok(g.get('midtermItems').values.length === 4 && g.get('midtermReview').values.length === 3, 'tabs intact');
+  ok(g.get('midtermItems').values.length === 32 && g.get('midtermReview').values.length === 3, 'tabs intact');
   console.log('exam tests: ' + passed + ' passed, ' + failed + ' failed'); process.exit(failed ? 1 : 0);
 })();

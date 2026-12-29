@@ -16,7 +16,7 @@ const REVIEW_SHEET = 'quiz1Review';
 const REVIEW_FNS = new Set(['teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag']);
 const REVIEW_SEED_FILE = '1H4C-1HcbOYGOhVOY6Xiqk8MplN7R5I8m';
 /* ข้อมูลตั้งต้นผลสอบกลางภาครายข้อ (โฟลเดอร์ Drive ส่วนตัวเดียวกัน) */
-const EXAM_FNS = new Set(['teacherGetExam', 'teacherGetExamSheet']);
+const EXAM_FNS = new Set(['teacherGetExam', 'teacherGetExamSheet', 'teacherSaveExamFix']);
 const EXAM_TABS = ['midtermReview', 'midtermItems'];
 const EXAM_SEED_FILE = '1YPJBuKUyfI7C9d6WefhaQGl9mJY7BUh4';
 const SCAN_MAX = 3 * 1024 * 1024;
@@ -32,7 +32,7 @@ const ALLOWED = new Set([
   'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos',
   'gameIdentify', 'gameLog', 'teacherGameData',
   'teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag',
-  'teacherGetExam', 'teacherGetExamSheet'
+  'teacherGetExam', 'teacherGetExamSheet', 'teacherSaveExamFix'
 ]);
 
 function colLetter(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
