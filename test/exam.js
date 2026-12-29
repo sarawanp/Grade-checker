@@ -66,6 +66,8 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   ok(r.success && !/SECRETQ|midtermItems/.test(JSON.stringify(r)) && !(r.items || []).some((x) => x.key === 'midterm' && x.hasPaper), 'student scores clean');
   ok(!(await api('getMyPaper', stok, 'midterm')).success, 'student paper blocked');
   ok(!(await api('teacherGetExam', stok, 'ม.4.1')).success && !(await api('teacherGetExamSheet', stok, 'ม.4.1', 1)).success, 'student token rejected');
+  r = await api('teacherGetExam', tok, 'ม.4.1');
+  ok(r.students[0].nick === 'บี' && r.absent[0].nick === '', 'nickname from registration');
   asked = []; await api('getMyScores', stok); ok(!asked.includes('midtermItems') && !asked.includes('midtermReview'), 'key never loaded for students');
   ok(g.get('midtermItems').values.length === 32 && g.get('midtermReview').values.length === 3, 'tabs intact');
   console.log('exam tests: ' + passed + ' passed, ' + failed + ' failed'); process.exit(failed ? 1 : 0);
