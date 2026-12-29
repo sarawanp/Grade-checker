@@ -27,6 +27,11 @@
   status = 200
 
 [[redirects]]
+  from = "/exam-review"
+  to = "/exam.html"
+  status = 200
+
+[[redirects]]
   from = "/teacher"
   to = "/teacher.html"
   status = 200

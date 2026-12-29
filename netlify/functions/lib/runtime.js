@@ -15,6 +15,10 @@ const CACHE_SHEET = '_cache';
 const REVIEW_SHEET = 'quiz1Review';
 const REVIEW_FNS = new Set(['teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag']);
 const REVIEW_SEED_FILE = '1H4C-1HcbOYGOhVOY6Xiqk8MplN7R5I8m';
+/* ข้อมูลตั้งต้นผลสอบกลางภาครายข้อ (โฟลเดอร์ Drive ส่วนตัวเดียวกัน) */
+const EXAM_FNS = new Set(['teacherGetExam', 'teacherGetExamSheet']);
+const EXAM_TABS = ['midtermReview', 'midtermItems'];
+const EXAM_SEED_FILE = '1YPJBuKUyfI7C9d6WefhaQGl9mJY7BUh4';
 const SCAN_MAX = 3 * 1024 * 1024;
 const PROPS_SHEET = '_props';
 const KV_HEAD = ['key', 'value', 'expiresAt'];
@@ -27,7 +31,8 @@ const ALLOWED = new Set([
   'teacherSetAttendanceBulk', 'teacherGetScores', 'teacherGetScorePair', 'teacherSetScore', 'teacherSetAssignmentWeek', 'teacherGetStudents',
   'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos',
   'gameIdentify', 'gameLog', 'teacherGameData',
-  'teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag'
+  'teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag',
+  'teacherGetExam', 'teacherGetExamSheet'
 ]);
 
 function colLetter(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
@@ -59,16 +64,19 @@ const SNAP_FNS = new Set(['getPublicConfig', 'getRegisterNames', 'getMyScores', 
 let SNAP = null;
 let SNAP_LOADING = null;
 
-async function loadSnap(google) {
+/* แท็บผลสอบกลางภาคมีโจทย์และเฉลย: โหลดเฉพาะฟังก์ชันของครูที่ใช้ คำขออื่น (รวมทุกคำขอของนักเรียน) ไม่มีข้อมูลนี้ในหน่วยความจำเลย */
+const tabsFor = (meta, fn) => meta.map((m) => m.title).filter((t) => EXAM_FNS.has(fn) || !EXAM_TABS.includes(t));
+
+async function loadSnap(google, fn) {
   const meta = await google.getMeta();
-  const titles = meta.map((m) => m.title);
+  const titles = tabsFor(meta, fn);
   let raw;
   try { raw = titles.length ? await google.batchGet(titles) : {}; }
   catch (e) {
     /* รายชื่อชีตในแคชอาจเก่า (มีเครื่องอื่นเพิ่ม/ลบชีต) → ดึงใหม่แล้วลองอีกครั้ง */
     if (!/Google API 400/.test(String(e && e.message))) throw e;
     const m2 = await google.getMeta(true);
-    return { t: Date.now(), meta: m2, raw: await google.batchGet(m2.map((m) => m.title)) };
+    return { t: Date.now(), meta: m2, raw: await google.batchGet(tabsFor(m2, fn)) };
   }
   return { t: Date.now(), meta, raw };
 }
@@ -88,12 +96,12 @@ async function handleApi(body, deps) {
   const shareable = ttl > 0 && SNAP_FNS.has(fn);
   let snap;
   if (shareable) {
-    if (!SNAP_LOADING) SNAP_LOADING = loadSnap(google).then((x) => { SNAP = x; SNAP_LOADING = null; return x; }, (e) => { SNAP_LOADING = null; throw e; });
+    if (!SNAP_LOADING) SNAP_LOADING = loadSnap(google, fn).then((x) => { SNAP = x; SNAP_LOADING = null; return x; }, (e) => { SNAP_LOADING = null; throw e; });
     snap = await SNAP_LOADING;
     const r = await execute(fn, args, deps, snap, true);
     if (r) return r;
   }
-  snap = await loadSnap(google);
+  snap = await loadSnap(google, fn);
   SNAP = shareable ? snap : null;
   return execute(fn, args, deps, snap, false);
 }
@@ -105,7 +113,7 @@ async function execute(fn, args, deps, snap, dry) {
   const titles = meta.map((m) => m.title);
   const ctx = newContext(env);
 
-  const sheetsForGas = titles.filter((t) => t !== CACHE_SHEET && t !== PROPS_SHEET).map((t) => ({ name: t, values: raw[t] || [] }));
+  const sheetsForGas = tabsFor(meta, fn).filter((t) => t !== CACHE_SHEET && t !== PROPS_SHEET).map((t) => ({ name: t, values: raw[t] || [] }));
   ctx.__loadSheetsJson = JSON.stringify(sheetsForGas);
   vm.runInContext('__loadSheets(__loadSheetsJson)', ctx);
 
@@ -173,6 +181,11 @@ async function execute(fn, args, deps, snap, dry) {
     catch (e) { console.error('review seed failed', e.message); }
   }
 
+  if (EXAM_FNS.has(fn) && EXAM_TABS.some((t) => !titles.includes(t)) && google.driveMedia && vm.runInContext('(function (t) { try { requireTeacher_(t); return true; } catch (e) { return false; } })(' + JSON.stringify(String(args[0] || '')) + ')', ctx)) {
+    try { ctx.__examSeed = (await google.driveMedia(env.MIDTERM_REVIEW_SEED || EXAM_SEED_FILE)).toString('utf8'); }
+    catch (e) { console.error('exam seed failed', e.message); }
+  }
+
   /* 5) เรียกฟังก์ชันจริง */
   ctx.__fn = fn;
   ctx.__argsJson = JSON.stringify(args);
@@ -200,7 +213,7 @@ async function execute(fn, args, deps, snap, dry) {
 
   const out = resultJson === undefined ? null : JSON.parse(resultJson);
   /* รูปสแกน: ดึงเฉพาะช่วงไบต์ของนักเรียนคนนั้นจากไฟล์รวมใน Drive */
-  if ((fn === 'teacherGetScan' || fn === 'getMyPaper') && out && out.success && out.scan) {
+  if ((fn === 'teacherGetScan' || fn === 'getMyPaper' || fn === 'teacherGetExamSheet') && out && out.success && out.scan) {
     const sc = out.scan; delete out.scan;
     if (!/^[A-Za-z0-9_-]{10,}$/.test(String(sc.file)) || !(sc.len > 0 && sc.len <= SCAN_MAX) || !(sc.off >= 0)) {
       return { status: 200, json: { success: false, message: 'ข้อมูลรูปไม่ถูกต้อง' } };

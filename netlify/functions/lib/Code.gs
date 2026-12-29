@@ -1598,3 +1598,82 @@ function teacherGetScan(token, classRoom, studentNo, quiz) {
     return { scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
   });
 }
+
+/* ---------- ผลสอบกลางภาครายข้อ (ครูเท่านั้น) ----------
+ * แท็บ midtermReview: 1 แถว = นักเรียน 1 คน (คำตอบปรนัย 30 ตัว, คะแนนอัตนัย e1..e10 ส่วนละ 0.5, หมายเหตุ, ตำแหน่งรูป)
+ * แท็บ midtermItems : โจทย์ ตัวเลือก เฉลย แนวคำตอบ — อยู่ในชีตส่วนตัวเท่านั้น ห้ามใส่ใน repo และห้ามส่งให้ฟังก์ชันฝั่งนักเรียน
+ * สร้างทั้งสองแท็บครั้งแรกจากไฟล์ตั้งต้นใน Drive ส่วนตัว
+ */
+const EXAM_KEY = 'midterm';
+const EXAM_SHEET = 'midtermReview';
+const EXAM_ITEMS = 'midtermItems';
+const EXAM_ESSAY = 10;
+
+function examSheets_() {
+  const ss = getSS_();
+  if ((!ss.getSheetByName(EXAM_SHEET) || !ss.getSheetByName(EXAM_ITEMS)) && typeof __examSeed !== 'undefined' && __examSeed) {
+    const seed = JSON.parse(__examSeed);
+    [[EXAM_SHEET, seed.review], [EXAM_ITEMS, seed.items]].forEach(p => {
+      if (ss.getSheetByName(p[0])) return;
+      const rows = p[1], sh = ss.insertSheet(p[0]);
+      sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows.map(r => r.map(v => v == null ? '' : v)));
+    });
+  }
+  const a = ss.getSheetByName(EXAM_SHEET), b = ss.getSheetByName(EXAM_ITEMS);
+  if (!a || !b) throw new Error('ยังไม่มีข้อมูลผลสอบกลางภาค (โหลดไฟล์ตั้งต้นจาก Drive ไม่สำเร็จ)');
+  return { review: a, items: b };
+}
+
+function examEssay_(r) {
+  const out = [];
+  for (let i = 1; i <= EXAM_ESSAY; i++) out.push(toNum_(r['e' + i]) || 0);
+  return out;
+}
+
+function teacherGetExam(token, classRoom) {
+  return teacherGuard_(token, () => {
+    const sh = examSheets_();
+    const mc = [], essay = [];
+    readObjects_(sh.items).forEach(o => {
+      const no = str_(o.no);
+      if (/^e\d+$/.test(no)) { essay.push({ group: str_(o.group), topic: str_(o.topic), want: str_(o.question), miss: str_(o.miss1 || o.guide) }); return; }
+      mc.push({ no: Number(no), group: str_(o.group), topic: str_(o.topic), q: str_(o.question), c: [1, 2, 3, 4].map(k => str_(o['c' + k])),
+        key: Number(o.key), guide: str_(o.guide), miss: [1, 2, 3, 4].map(k => str_(o['miss' + k])) });
+    });
+    const all = readObjects_(sh.review);
+    const rooms = [], stats = {};
+    all.forEach(r => {
+      const x = str_(r.classRoom);
+      if (!stats[x]) { rooms.push(x); stats[x] = { n: 0, mc: mc.map(() => [0, 0, 0, 0]), es: essay.map(() => [0, 0, 0]) }; }
+      const s = stats[x], ans = str_(r.answers);
+      s.n++;
+      mc.forEach((q, i) => { const k = Number(ans[i]); if (k >= 1 && k <= 4) s.mc[i][k - 1]++; });
+      examEssay_(r).forEach((v, i) => { if (s.es[i]) s.es[i][v >= 0.5 ? 0 : v > 0 ? 1 : 2]++; });
+    });
+    rooms.sort();
+    const room = rooms.indexOf(str_(classRoom)) >= 0 ? str_(classRoom) : (rooms[0] || '');
+    const roster = room ? reviewRoster_(room, { key: EXAM_KEY }) : {};
+    const byId = {};
+    Object.keys(roster).forEach(no => { byId[roster[no].id] = { no: Number(no), name: roster[no].name, web: roster[no].published }; });
+    const seen = {};
+    const students = all.filter(r => normRoom_(r.classRoom) === normRoom_(room)).map(r => {
+      const id = normId_(r.studentId), st = byId[id] || {};
+      seen[id] = true;
+      return { no: st.no || Number(r.studentNo), name: st.name || '', answers: str_(r.answers), essay: examEssay_(r), check: str_(r.check), note: str_(r.note),
+        hasScan: !!(str_(r.pack) && Number(r.len) > 0), web: (st.web === '' || st.web == null) ? null : toNum_(st.web) };
+    }).sort((a, b) => a.no - b.no);
+    const absent = Object.keys(byId).filter(id => !seen[id]).map(id => ({ no: byId[id].no, name: byId[id].name })).sort((a, b) => a.no - b.no);
+    return { rooms: rooms, room: room, mc: mc, essay: essay, stats: stats, students: students, absent: absent };
+  });
+}
+
+/** ตำแหน่งรูปกระดาษคำตอบปรนัย (ตัดชื่อและรหัสออกแล้ว) ฝั่งเซิร์ฟเวอร์ดึงรูปต่อให้ */
+function teacherGetExamSheet(token, classRoom, studentNo) {
+  return teacherGuard_(token, () => {
+    const st = reviewRoster_(classRoom, { key: EXAM_KEY })[String(Number(studentNo))];
+    const r = st && readObjects_(examSheets_().review).find(x => normId_(x.studentId) === st.id);
+    if (!r) throw new Error('ไม่พบกระดาษของเลขที่นี้');
+    if (!(str_(r.pack) && Number(r.len) > 0)) throw new Error('ยังไม่มีรูปกระดาษคำตอบของคนนี้');
+    return { scan: { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } };
+  });
+}
