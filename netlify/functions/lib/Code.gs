@@ -1715,16 +1715,16 @@ function teacherGetExam(token, classRoom) {
     rooms.sort();
     const room = rooms.indexOf(str_(classRoom)) >= 0 ? str_(classRoom) : (rooms[0] || '');
     const roster = room ? reviewRoster_(room, { key: EXAM_KEY }) : {};
-    const byId = {};
-    Object.keys(roster).forEach(no => { byId[roster[no].id] = { no: Number(no), name: roster[no].name, web: roster[no].published }; });
+    const byId = {}, nicks = nickMap_();
+    Object.keys(roster).forEach(no => { byId[roster[no].id] = { nick: nicks[roster[no].id] || '', no: Number(no), name: roster[no].name, web: roster[no].published }; });
     const seen = {};
     const students = all.filter(r => normRoom_(r.classRoom) === normRoom_(room)).map(r => {
       const id = normId_(r.studentId), st = byId[id] || {};
       seen[id] = true;
-      return { no: st.no || Number(r.studentNo), name: st.name || '', answers: str_(r.answers), essay: examEssay_(r), check: str_(r.check), note: str_(r.note), fix: examFix_(r),
+      return { no: st.no || Number(r.studentNo), name: st.name || '', nick: st.nick || '', answers: str_(r.answers), essay: examEssay_(r), check: str_(r.check), note: str_(r.note), fix: examFix_(r),
         hasScan: !!(str_(r.pack) && Number(r.len) > 0), web: (st.web === '' || st.web == null) ? null : toNum_(st.web) };
     }).sort((a, b) => a.no - b.no);
-    const absent = Object.keys(byId).filter(id => !seen[id]).map(id => ({ no: byId[id].no, name: byId[id].name })).sort((a, b) => a.no - b.no);
+    const absent = Object.keys(byId).filter(id => !seen[id]).map(id => ({ no: byId[id].no, name: byId[id].name, nick: byId[id].nick })).sort((a, b) => a.no - b.no);
     return { rooms: rooms, room: room, mc: mc, essay: essay, stats: stats, students: students, absent: absent, pass: EXAM_PASS };
   });
 }

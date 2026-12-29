@@ -18,6 +18,7 @@ a{color:var(--print)}
 header{background:var(--field);padding:14px 0}header .w{display:grid;gap:12px}.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{border:1.5px solid var(--print);border-radius:22px;padding:4px 16px}.seg [aria-pressed=true]{background:var(--print);color:#fff;font-weight:600}
 .pickrow{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;max-width:560px}.pickrow button{border:1.5px solid var(--print);border-radius:8px;font-size:22px;line-height:1}.pickrow select{border:1.5px solid var(--print);border-radius:8px;background:#fff;padding:4px 10px;width:100%}
+.who b{font-size:24px}
 .wb:empty,#sF:empty{display:none}.wb{display:grid;gap:8px}
 .top{display:grid;gap:12px;padding-block:18px}.sc{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}.sc b{font-size:38px;line-height:1.1}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:var(--print);color:#fff;padding:8px 14px;border-radius:6px}
@@ -85,7 +86,7 @@ function right(s){return D.mc.filter(function(q,i){return s.answers[i]===String(
 function base(s){return right(s)/2+sum(s.essay)}
 function lost(s){var o={};D.mc.forEach(function(q,i){if(s.answers[i]!==String(q.key))o[q.no]=.5});s.essay.forEach(function(v,i){if(v<.5)o['e'+(i+1)]=.5-v});return o}
 function total(s){var b=base(s),o=lost(s),a=0;Object.keys(o).forEach(function(k){if(s.fix[k]==='ok')a+=o[k]});return Math.max(b,Math.min(D.pass,b+a))}
-function label(s){return s.no+'. '+s.name+' ('+total(s)+')'}
+function label(s){return s.no+'. '+(s.nick?s.nick+' · ':'')+s.name+' ('+total(s)+')'}
 function fixBtns(s,k){return base(s)>=D.pass?'':'<div class="fx" data-k="'+k+'"><button data-f="ok" aria-label="ข้อ '+k+' แก้ถูกแล้ว">✓ แก้ถูกแล้ว</button><button data-f="lock" aria-label="ข้อ '+k+' ไม่ให้ตอบซ้ำแล้ว">ไม่ให้ตอบซ้ำแล้ว</button></div>'}
 /* อัปเดตเฉพาะจุดที่เปลี่ยน ไม่วาดหน้าใหม่ เพื่อไม่ให้หน้าจอเลื่อน */
 function refresh(s){
@@ -133,9 +134,9 @@ function one(){
   var why=!bad?'':a==='-'?'ไม่ได้ฝนคำตอบ':a==='*'?'ฝนมากกว่า 1 ตัวเลือก':k===5?'ฝนช่อง 5 ซึ่งไม่มีในข้อสอบ':q.miss[k-1]?'น่าจะพลาดตรงนี้: '+q.miss[k-1]:'';
   return{group:q.group,html:'<li id="q'+q.no+'" class="'+(bad?'':'good')+'"><b class="n q">'+(bad?X:'')+q.no+'</b><div><h3>'+esc(q.topic)+'</h3><p class="qt">'+esc(q.q)+'</p>'+choices(q,a)+(why?'<p class="m">'+esc(why)+'</p>':'')+(q.guide?'<p>แนวคำตอบ: '+esc(q.guide)+'</p>':'')+(bad?fixBtns(s,q.no):'')+'</div></li>',bad:bad}});
  var E=D.essay.map(function(q,i){return{group:q.group,v:s.essay[i],html:'<li class="e '+(s.essay[i]<.5?'':'good')+'"><h3>'+esc(q.topic)+'</h3><b class="'+(s.essay[i]<.5?'m':'')+'">'+s.essay[i]+'/0.5</b>'+(s.essay[i]<.5?'<p style="grid-column:1/3">คำตอบควรมี: '+esc(q.want)+'</p>'+fixBtns(s,'e'+(i+1)):'')+'</li>'}});
- $('main').innerHTML='<div class="top"><div class="sc"><b class="n" id="sT"></b><span>ปรนัย '+ok/2+'/15 (ถูก '+ok+' จาก 30 ข้อ) อัตนัย '+es+'/5 <span id="sP"></span></span></div><p id="sF"></p><div id="sW" class="wb"></div>'+
+ $('main').innerHTML='<div class="top"><p class="who"><b class="n">'+esc(s.nick||s.name)+'</b> <span class="s">'+(s.nick?esc(s.name)+' ':'')+'เลขที่ '+s.no+(s.nick?'':' (ยังไม่ลงทะเบียน จึงไม่มีชื่อเล่น)')+'</span></p><div class="sc"><b class="n" id="sT"></b><span>ปรนัย '+ok/2+'/15 (ถูก '+ok+' จาก 30 ข้อ) อัตนัย '+es+'/5 <span id="sP"></span></span></div><p id="sF"></p><div id="sW" class="wb"></div>'+
   '<button class="sw" id="only" aria-pressed="'+only+'">ดูเฉพาะข้อที่ต้องแก้</button>'+
-  (D.absent.length?'<p class="s">ห้องนี้ไม่มีข้อมูลสอบ: '+D.absent.map(function(a){return 'เลขที่ '+a.no+' '+esc(a.name)}).join(', ')+'</p>':'')+'</div>'+
+  (D.absent.length?'<p class="s">ห้องนี้ไม่มีข้อมูลสอบ: '+D.absent.map(function(a){return 'เลขที่ '+a.no+' '+esc((a.nick?a.nick+' ':'')+a.name)}).join(', ')+'</p>':'')+'</div>'+
   '<div class="two '+(only?'only':'')+'"><div>'+sheet(s)+'</div><div>'+groups(L,function(g){return '<div class="sec"><h2>'+esc(g)+'</h2><span>ผิด '+L.filter(function(x){return x.group===g&&x.bad}).length+' ข้อ</span></div>'})+
   '<h2 style="margin:8px 0">อัตนัย '+es+'/5</h2>'+(s.check?'<p class="m">ควรดูกระดาษจริงอีกครั้ง: '+esc(s.check)+'</p>':'')+(s.note?'<p style="margin-bottom:12px">หมายเหตุการตรวจ: '+esc(s.note)+'</p>':'')+
   groups(E,function(g){return '<div class="sec"><h2>'+esc(g)+'</h2><span>'+sum(E.filter(function(x){return x.group===g}).map(function(x){return x.v}))+'/1</span></div>'})+'</div></div>';
