@@ -16,9 +16,16 @@ const REVIEW_SHEET = 'quiz1Review';
 const REVIEW_FNS = new Set(['teacherGetReview', 'teacherSaveReview', 'teacherPublishReview', 'teacherGetScan', 'teacherSetReviewFlag']);
 const REVIEW_SEED_FILE = '1H4C-1HcbOYGOhVOY6Xiqk8MplN7R5I8m';
 /* ข้อมูลตั้งต้นผลสอบกลางภาครายข้อ (โฟลเดอร์ Drive ส่วนตัวเดียวกัน) */
-const EXAM_FNS = new Set(['teacherGetExam', 'teacherGetExamSheet', 'teacherSaveExamFix']);
+const EXAM_FNS = new Set(['teacherGetExam', 'teacherGetExamSheet', 'teacherSaveExamFix', 'getMyExam']);
 const EXAM_TABS = ['midtermReview', 'midtermItems'];
 const EXAM_SEED_FILE = '1YPJBuKUyfI7C9d6WefhaQGl9mJY7BUh4';
+/* หมายเหตุอัตนัยรายคนและตำแหน่งภาพลายมือ: { q:[โจทย์ 5 ข้อ], f:{ห้อง:ไฟล์}, s:{รหัส:[ห้อง, ตำแหน่งเริ่ม, [[ชื่อ,ขนาด]], {e1:ข้อความ}]} } */
+const ESSAY_INDEX_FILE = '1yZ24WT6NuR4jBjdgTtesz3cyHfW3P_Tl';
+let ESSAY_INDEX = null;
+function essayIndex(google, env) {
+  if (!ESSAY_INDEX) ESSAY_INDEX = google.driveMedia(env.MIDTERM_ESSAY_INDEX || ESSAY_INDEX_FILE).then((b) => JSON.parse(b.toString('utf8'))).catch((e) => { ESSAY_INDEX = null; throw e; });
+  return ESSAY_INDEX;
+}
 const SCAN_MAX = 3 * 1024 * 1024;
 const PROPS_SHEET = '_props';
 const KV_HEAD = ['key', 'value', 'expiresAt'];
@@ -26,7 +33,7 @@ const KV_HEAD = ['key', 'value', 'expiresAt'];
 /* ฟังก์ชันที่เว็บเรียกได้ (ห้ามเรียกฟังก์ชันตั้งค่า/ภายในจากภายนอก) */
 const ALLOWED = new Set([
   'getPublicConfig', 'getRegisterNames', 'registerStudent', 'loginStudent', 'logoutStudent',
-  'requestPasswordReset', 'changePassword', 'getMyScores', 'getMyPaper',
+  'requestPasswordReset', 'changePassword', 'getMyScores', 'getMyPaper', 'getMyExam', 'getMyExamEssay',
   'teacherLogin', 'teacherLogout', 'teacherInit', 'teacherGetAttendance', 'teacherSetAttendance',
   'teacherSetAttendanceBulk', 'teacherGetScores', 'teacherGetScorePair', 'teacherSetScore', 'teacherSetAssignmentWeek', 'teacherGetStudents',
   'teacherResetPassword', 'teacherDismissReset', 'teacherGetPhotos',
@@ -60,11 +67,13 @@ function readKv(values) {
 }
 
 /* ฟังก์ชันอ่านอย่างเดียวของนักเรียน: ใช้ข้อมูลที่โหลดไว้ในเครื่องเดียวกันได้ไม่เกิน snapshotTtlMs (ลดจำนวนครั้งที่เรียก Google) */
-const SNAP_FNS = new Set(['getPublicConfig', 'getRegisterNames', 'getMyScores', 'gameIdentify']);
-let SNAP = null;
-let SNAP_LOADING = null;
+const SNAP_FNS = new Set(['getPublicConfig', 'getRegisterNames', 'getMyScores', 'gameIdentify', 'getMyExam', 'getMyExamEssay']);
+/* แยกชุดข้อมูล: 'exam' มีแท็บผลสอบกลางภาค ใช้กับฟังก์ชันใน EXAM_FNS เท่านั้น */
+let SNAPS = {};
+let SNAP_LOADING = {};
+const slotOf = (fn) => (EXAM_FNS.has(fn) ? 'exam' : 'main');
 
-/* แท็บผลสอบกลางภาคมีโจทย์และเฉลย: โหลดเฉพาะฟังก์ชันของครูที่ใช้ คำขออื่น (รวมทุกคำขอของนักเรียน) ไม่มีข้อมูลนี้ในหน่วยความจำเลย */
+/* แท็บผลสอบกลางภาคมีโจทย์และเฉลย: โหลดเฉพาะฟังก์ชันใน EXAM_FNS (นักเรียนมีแค่ getMyExam ซึ่งไม่ส่งเฉลยออก) */
 const tabsFor = (meta, fn) => meta.map((m) => m.title).filter((t) => EXAM_FNS.has(fn) || !EXAM_TABS.includes(t));
 
 async function loadSnap(google, fn) {
@@ -88,21 +97,22 @@ async function handleApi(body, deps) {
   if (typeof fn !== 'string' || !ALLOWED.has(fn)) return { status: 404, json: { success: false, message: 'ไม่พบคำสั่ง' } };
   if (!Array.isArray(args) || args.length > 8) return { status: 400, json: { success: false, message: 'คำขอไม่ถูกต้อง' } };
   const ttl = deps.snapshotTtlMs || 0;
-  if (ttl > 0 && SNAP_FNS.has(fn) && SNAP && Date.now() - SNAP.t < ttl) {
-    const r = await execute(fn, args, deps, SNAP, true);
+  const slot = slotOf(fn);
+  if (ttl > 0 && SNAP_FNS.has(fn) && SNAPS[slot] && Date.now() - SNAPS[slot].t < ttl) {
+    const r = await execute(fn, args, deps, SNAPS[slot], true);
     if (r) return r;           /* null = ต้องใช้ข้อมูลล่าสุดจริง ๆ */
   }
   /* คำขออ่านที่มาพร้อมกันรอโหลดชุดเดียวกัน (ไม่ยิง Google คนละครั้ง) */
   const shareable = ttl > 0 && SNAP_FNS.has(fn);
   let snap;
   if (shareable) {
-    if (!SNAP_LOADING) SNAP_LOADING = loadSnap(google, fn).then((x) => { SNAP = x; SNAP_LOADING = null; return x; }, (e) => { SNAP_LOADING = null; throw e; });
-    snap = await SNAP_LOADING;
+    if (!SNAP_LOADING[slot]) SNAP_LOADING[slot] = loadSnap(google, fn).then((x) => { SNAPS[slot] = x; SNAP_LOADING[slot] = null; return x; }, (e) => { SNAP_LOADING[slot] = null; throw e; });
+    snap = await SNAP_LOADING[slot];
     const r = await execute(fn, args, deps, snap, true);
     if (r) return r;
   }
   snap = await loadSnap(google, fn);
-  SNAP = shareable ? snap : null;
+  if (shareable) SNAPS[slot] = snap; else SNAPS = {};
   return execute(fn, args, deps, snap, false);
 }
 
@@ -208,18 +218,42 @@ async function execute(fn, args, deps, snap, dry) {
     try { const j = JSON.parse(resultJson === undefined ? 'null' : resultJson); ok = !(j && j.success === false); } catch (_) { ok = false; }
     if (hasChanges || !ok) return null;
   }
-  if (hasChanges) SNAP = null;
+  if (hasChanges) SNAPS = {};
   await flush(google, meta, sheetChanges, cacheChanges, propChanges, cacheKv, propsKv, raw);
 
   const out = resultJson === undefined ? null : JSON.parse(resultJson);
+  /* ผลสอบกลางภาคของนักเรียน: เติมหมายเหตุอัตนัย / ภาพลายมือ จากรหัสใน session */
+  if ((fn === 'getMyExam' || fn === 'getMyExamEssay') && out && out.success) {
+    const sid = out.sid; delete out.sid;
+    let ix = null, ent = null;
+    try { ix = await essayIndex(google, env); ent = Object.prototype.hasOwnProperty.call(ix.s, sid) ? ix.s[sid] : null; }
+    catch (e) { console.error('essay index failed', e.message); }
+    if (fn === 'getMyExam') {
+      out.es.items.forEach((q, i) => {
+        q.q = (ix && ix.q[i]) || '';
+        q.im = ent ? ent[2].map((x) => x[0]).filter((k) => k.replace(/[ab]$/, '') === String(q.n)) : [];
+        q.p.forEach((p) => { p.m = (ent && ent[3][p.k]) || ''; delete p.k; });
+      });
+      out.extra = ent ? ent[2].map((x) => x[0]).filter((k) => k[0] === 'x') : [];
+    } else {
+      if (!ent || !ent[2].length) return { status: 200, json: { success: true, images: {} } };
+      try {
+        const total = ent[2].reduce((a, x) => a + x[1], 0);
+        const buf = await google.driveRange(ix.f[ent[0]], ent[1], total);
+        out.images = {}; let p = 0;
+        ent[2].forEach((x) => { out.images[x[0]] = 'data:image/jpeg;base64,' + buf.subarray(p, p + x[1]).toString('base64'); p += x[1]; });
+      } catch (e) { console.error('essay fetch failed', e.message); return { status: 200, json: { success: false, message: 'โหลดภาพลายมือไม่สำเร็จ ลองใหม่อีกครั้ง' } }; }
+      return { status: 200, json: out };
+    }
+  }
   /* รูปสแกน: ดึงเฉพาะช่วงไบต์ของนักเรียนคนนั้นจากไฟล์รวมใน Drive */
-  if ((fn === 'teacherGetScan' || fn === 'getMyPaper' || fn === 'teacherGetExamSheet') && out && out.success && out.scan) {
+  if ((fn === 'teacherGetScan' || fn === 'getMyPaper' || fn === 'teacherGetExamSheet' || fn === 'getMyExam') && out && out.success && out.scan) {
     const sc = out.scan; delete out.scan;
     if (!/^[A-Za-z0-9_-]{10,}$/.test(String(sc.file)) || !(sc.len > 0 && sc.len <= SCAN_MAX) || !(sc.off >= 0)) {
       return { status: 200, json: { success: false, message: 'ข้อมูลรูปไม่ถูกต้อง' } };
     }
     try { out.image = 'data:image/jpeg;base64,' + (await google.driveRange(sc.file, sc.off, sc.len)).toString('base64'); }
-    catch (e) { console.error('scan fetch failed', e.message); return { status: 200, json: { success: false, message: 'โหลดรูปสแกนไม่สำเร็จ ตรวจว่าแชร์โฟลเดอร์สแกนให้ service account แล้ว' } }; }
+    catch (e) { console.error('scan fetch failed', e.message); if (fn === 'getMyExam') return { status: 200, json: out }; return { status: 200, json: { success: false, message: 'โหลดรูปสแกนไม่สำเร็จ ตรวจว่าแชร์โฟลเดอร์สแกนให้ service account แล้ว' } }; }
   }
   return { status: 200, json: out };
 }
