@@ -499,6 +499,7 @@ function getMyScores(token) {
     });
     try {
       items.forEach(it => {
+        if (it.key === EXAM_KEY && EXAM_OPEN && typeof it.score === 'number') { it.hasPaper = true; return; }
         if (!REVIEWS[it.key] || it.score === null) return;
         const r = reviewAnyRow_(scoreRow, reviewCfg_(it.key));
         if (!r) return;
@@ -1599,15 +1600,16 @@ function teacherGetScan(token, classRoom, studentNo, quiz) {
   });
 }
 
-/* ---------- ผลสอบกลางภาครายข้อ (ครูเท่านั้น) ----------
+/* ---------- ผลสอบกลางภาครายข้อ ----------
  * แท็บ midtermReview: 1 แถว = นักเรียน 1 คน (คำตอบปรนัย 30 ตัว, คะแนนอัตนัย e1..e10 ส่วนละ 0.5, หมายเหตุ, ตำแหน่งรูป)
- * แท็บ midtermItems : โจทย์ ตัวเลือก เฉลย แนวคำตอบ — อยู่ในชีตส่วนตัวเท่านั้น ห้ามใส่ใน repo และห้ามส่งให้ฟังก์ชันฝั่งนักเรียน
+ * แท็บ midtermItems : โจทย์ ตัวเลือก เฉลย แนวคำตอบ — อยู่ในชีตส่วนตัวเท่านั้น ห้ามใส่ใน repo และห้ามส่งเฉลย (key, miss*) ให้นักเรียน
  * สร้างทั้งสองแท็บครั้งแรกจากไฟล์ตั้งต้นใน Drive ส่วนตัว
  */
 const EXAM_KEY = 'midterm';
 const EXAM_SHEET = 'midtermReview';
 const EXAM_ITEMS = 'midtermItems';
 const EXAM_ESSAY = 10;
+const EXAM_OPEN = true; /* เปิดให้นักเรียนดูคำตอบของตัวเอง (false = ปิดปุ่มและปิดข้อมูลฝั่งนักเรียน) */
 const EXAM_PASS = 12;   /* เกณฑ์ผ่าน และเพดานคะแนนหลังแก้สอบ */
 
 function examMcKeys_(sh) {
@@ -1690,6 +1692,52 @@ function examEssay_(r) {
   const out = [];
   for (let i = 1; i <= EXAM_ESSAY; i++) out.push(toNum_(r['e' + i]) || 0);
   return out;
+}
+
+/** นักเรียนดูผลสอบกลางภาคของตัวเอง: เฉพาะข้อที่ผิด ไม่ส่งเฉลยและไม่บอกว่าตัวเลือกใดถูก
+ *  รหัสนักเรียนมาจาก session เท่านั้น · sid ใช้ภายในเซิร์ฟเวอร์เพื่อเติมหมายเหตุอัตนัยและรูป แล้วถูกลบก่อนส่งออก */
+function getMyExam(token) {
+  try {
+    const id = sessionStudentId_(token);
+    if (!id) return fail_('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', { expired: true });
+    if (!EXAM_OPEN) return fail_('ยังไม่เปิดให้ดูคำตอบ');
+    const me = loadRoster_().find(r => normId_(r.studentId) === id);
+    const r = me && str_(me[EXAM_KEY + '_score']) !== '' && readObjects_(examSheets_().review).find(x => normId_(x.studentId) === id);
+    if (!r) return fail_('ยังไม่มีผลสอบรายข้อของคุณในระบบ');
+    const ans = str_(r.answers), fix = examFix_(r), e = examEssay_(r), mc = [], es = [];
+    let full = 0;
+    readObjects_(examSheets_().items).forEach(o => {
+      const no = str_(o.no);
+      if (/^\d+$/.test(no)) {
+        full++;
+        const a = ans[Number(no) - 1];
+        if (a === str_(o.key)) return;
+        const k = Number(a);
+        mc.push({ n: Number(no), g: str_(o.group), t: str_(o.topic), q: str_(o.question), c: [1, 2, 3, 4].map(i => str_(o['c' + i])), me: k >= 1 && k <= 4 ? k : 0,
+          m: k >= 1 && k <= 4 ? str_(o['smiss' + k]) : k === 5 ? 'ฝนช่อง 5 ซึ่งไม่มีในข้อสอบ' : a === '*' ? 'ฝนมากกว่า 1 ตัวเลือก' : 'ไม่ได้ฝนคำตอบ', h: str_(o.guide), fix: fix[no] || '' });
+        return;
+      }
+      const i = Number(no.slice(1)) - 1, q = Math.floor(i / 2);
+      if (!es[q]) es[q] = { n: q + 1, t: str_(o.group).replace(/^ข้อ \d+\s*/, ''), s: 0, p: [] };
+      es[q].s += e[i];
+      if (e[i] < 0.5) es[q].p.push({ k: no, t: str_(o.topic), s: e[i], h: str_(o.question), fix: fix[no] || '' });
+    });
+    const got = full - mc.length, eg = e.reduce((a, b) => a + b, 0);
+    return { success: true, sid: id, base: round2_(got / 2 + eg), sim: /กระดาษจำลอง/.test(str_(r.note)), mc: { got: got, full: full, items: mc }, es: { got: eg, full: EXAM_ESSAY / 2, items: es },
+      scan: str_(r.pack) && Number(r.len) > 0 ? { file: str_(r.pack), off: Number(r.off), len: Number(r.len) } : null };
+  } catch (e) {
+    return fail_('เกิดข้อผิดพลาด: ' + e.message);
+  }
+}
+
+/** ภาพลายมืออัตนัยของตัวเอง (เซิร์ฟเวอร์เติมรูปจากรหัสใน session) */
+function getMyExamEssay(token) {
+  const id = sessionStudentId_(token);
+  if (!id) return fail_('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', { expired: true });
+  if (!EXAM_OPEN) return fail_('ยังไม่เปิดให้ดูคำตอบ');
+  const me = loadRoster_().find(r => normId_(r.studentId) === id);
+  if (!me || str_(me[EXAM_KEY + '_score']) === '') return fail_('ยังไม่มีผลสอบรายข้อของคุณในระบบ');
+  return { success: true, sid: id };
 }
 
 function teacherGetExam(token, classRoom) {

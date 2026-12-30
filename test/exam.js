@@ -11,11 +11,13 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   const review = [['classRoom', 'studentNo', 'studentId', 'answers'].concat(E10, ['check', 'note', 'pack', 'off', 'len']),
     ['ม.4.1', 9, '111', '12'].concat([0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0], ['', 'โน้ต', 'FILE_AAAAAAAAAA', 1, 2]),
     ['ม.4.2', 1, '333', '-4'].concat(Array(10).fill(0), ['', '', '', '', ''])];
-  const items = [['no', 'group', 'topic', 'question', 'c1', 'c2', 'c3', 'c4', 'key', 'guide', 'miss1', 'miss2', 'miss3', 'miss4'],
+  const items = [['no', 'group', 'topic', 'question', 'c1', 'c2', 'c3', 'c4', 'key', 'guide', 'miss1', 'miss2', 'miss3', 'miss4', 'smiss1', 'smiss2', 'smiss3', 'smiss4'],
     [1, 'A', 't1', 'SECRETQ', 'a', 'b', 'c', 'd', 1, 'g', '', 'x', 'y', 'z'], [2, 'A', 't2', 'q2', 'a', 'b', 'c', 'd', 2, 'g', 'x', '', 'y', 'z'],
     ['e1', 'B', 'te', 'want', '', '', '', '', '', 'miss', '', '', '', '']];
   let seeds = 0;
-  g.driveMedia = async () => { seeds++; return Buffer.from(JSON.stringify({ review, items })); };
+  const essay = { q: ['โจทย์อัตนัย'], f: { 1: 'PACK_ESSAY_1' }, s: { 111: ['1', 0, [['1', 2], ['x0', 1]], { e1: 'หมายเหตุของฉัน' }], 333: ['2', 2, [], { e1: 'หมายเหตุคนอื่น' }] } };
+  const isIndex = (id) => /^1yZ24/.test(id);
+  g.driveMedia = async (id) => { if (isIndex(id)) return Buffer.from(JSON.stringify(essay)); seeds++; return Buffer.from(JSON.stringify({ review, items })); };
   g.driveRange = async (id, off, len) => Buffer.from([1, 2, 3, 4]).subarray(off, off + len);
   const env = { TEACHER_PASSWORD: 'teacherpass1' };
   const api = async (fn, ...args) => { const r = await handleApi({ fn, args }, { google: g, env }); if (r.status !== 200) throw new Error(fn + ' ' + r.status); return r.json; };
@@ -63,11 +65,22 @@ const ok = (c, m) => { if (c) passed++; else { failed++; console.log('FAIL:', m)
   const stok = (await api('loginStudent', '111', 'secret12')).token;
   g.calls = []; const bg = g.batchGet.bind(g); let asked = []; g.batchGet = async (t) => { asked = asked.concat(t); return bg(t); };
   r = await api('getMyScores', stok);
-  ok(r.success && !/SECRETQ|midtermItems/.test(JSON.stringify(r)) && !(r.items || []).some((x) => x.key === 'midterm' && x.hasPaper), 'student scores clean');
+  ok(r.success && !/SECRETQ|midtermItems/.test(JSON.stringify(r)) && (r.items || []).some((x) => x.key === 'midterm' && x.hasPaper), 'student scores clean, midterm button on');
   ok(!(await api('getMyPaper', stok, 'midterm')).success, 'student paper blocked');
   ok(!(await api('teacherGetExam', stok, 'ม.4.1')).success && !(await api('teacherGetExamSheet', stok, 'ม.4.1', 1)).success, 'student token rejected');
   r = await api('teacherGetExam', tok, 'ม.4.1');
   ok(r.students[0].nick === 'บี' && r.absent[0].nick === '', 'nickname from registration');
+  /* นักเรียนดูผลสอบของตัวเอง */
+  g.get('midtermItems').values[2][3] = 'โจทย์ข้อ 2'; g.get('midtermItems').values[2][9] = 'แนวข้อ 2'; g.get('midtermItems').values[2][14] = 'SMISS1';
+  r = await api('getMyExam', stok);
+  ok(r.success && r.mc.got === 19 && r.mc.items.length === 11 && r.mc.items[0].n === 2 && r.mc.items[0].me === 1 && r.mc.items[0].m === 'SMISS1' && r.mc.items[0].fix === 'ok', 'own exam ' + JSON.stringify(r).slice(0, 300));
+  const js = JSON.stringify(Object.assign({}, r, { image: '' }));
+  ok(!/"key"|"sid"|"scan"|SECRETQ|หมายเหตุคนอื่น|"answers"|"note"/.test(js), 'no key, id or correct items leaked');
+  ok(r.es.items[0].q === 'โจทย์อัตนัย' && r.es.items[0].p[0].m === 'หมายเหตุของฉัน' && r.es.items[0].im.join() === '1' && r.extra.join() === 'x0' && /^data:image/.test(r.image), 'essay notes merged');
+  r = await api('getMyExamEssay', stok);
+  ok(r.success && !r.sid && Object.keys(r.images).join() === '1,x0' && r.images['1'].endsWith(Buffer.from([1, 2]).toString('base64')), 'essay images');
+  ok((await api('getMyExam', 'bad')).expired && (await api('getMyExamEssay', 'bad')).expired, 'needs session');
+  r = await handleApi({ fn: 'getMyExam', args: [stok, '333'] }, { google: g, env }); ok(!/หมายเหตุคนอื่น/.test(JSON.stringify(r)), 'cannot ask for another student');
   asked = []; await api('getMyScores', stok); ok(!asked.includes('midtermItems') && !asked.includes('midtermReview'), 'key never loaded for students');
   ok(g.get('midtermItems').values.length === 32 && g.get('midtermReview').values.length === 3, 'tabs intact');
   console.log('exam tests: ' + passed + ' passed, ' + failed + ' failed'); process.exit(failed ? 1 : 0);

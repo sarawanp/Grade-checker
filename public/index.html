@@ -146,6 +146,20 @@
 .ppg.zoom .im{width:200%;cursor:zoom-out}
 .ppg .ld{padding:60px 10px;text-align:center;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.peek,.pop .halo svg{animation:none}.cf{display:none}.pop{transition:none}}
+.pbox.ex{max-width:680px}.pbox.ex .tabs{position:sticky;top:0;z-index:2;margin-bottom:14px}.pbox.ex .tab{min-height:44px;font-size:15px}
+.exl{font-size:14px;margin:0 4px 10px}
+.sh{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:480px;margin:0 auto 18px}.sh img{display:block;width:100%;height:auto}
+.sh svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#EF4444;stroke-width:3.4;stroke-linecap:round}.sh button{position:absolute;width:50%;height:5.78%;border:0;background:none;padding:0;cursor:pointer}
+.exg{color:#5A4DB1;font-size:15px;margin:20px 4px 8px}
+.exq{border:1px solid #E4DFFB;border-radius:16px;padding:14px;margin-bottom:12px;scroll-margin-top:64px}
+.exq h5{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:16px;line-height:1.4}.no{flex:none;min-width:34px;height:34px;border-radius:10px;background:#FEE2E2;color:#B91C1C;display:grid;place-items:center}.no.okk{background:#D1FAE5;color:#059669}.sc5{margin-left:auto;color:var(--primary)}
+.qt{margin:8px 0 6px;font-size:15px;font-weight:500;line-height:1.6}.pt{color:#B91C1C;white-space:nowrap}
+.exq ol{list-style:none;margin:0 0 10px;padding:0}.exq li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;font-size:15px;line-height:1.5}
+.exq li i{font-style:normal;width:26px;height:26px;border:1.5px solid #B9B4D6;border-radius:50%;display:grid;place-items:center;font-size:13px}.exq li.me{background:#FEF2F2}.exq li.me i{background:#444;border-color:#444;color:#fff}.exq em{font-style:normal;font-size:13px;color:#B91C1C}
+.miss,.hintb{border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.6}.miss b,.hintb b{display:block;font-size:13px}.miss{background:#FFF8E6;color:#7A4B00}.hintb{background:#EEF6FF;color:#1E4175}
+.up{border:0;background:none;color:var(--primary);font-size:14px;min-height:44px;padding:0 4px;cursor:pointer}
+.ans{display:block;width:100%;overflow:auto;background:#fff;border:1px solid #D8D5E8;border-radius:8px;padding:0;margin:6px 0;cursor:zoom-in}.ans img{display:block;width:100%;height:auto}.ans.big{cursor:zoom-out}.ans.big img{width:230%;max-width:none}.full{margin:0 4px 14px}.full summary{min-height:44px;line-height:44px;color:var(--primary)}.eq{font-size:14px;line-height:1.7;margin:6px 0}.capt{font-size:13px;color:#6B6B7B;margin:4px 0}
+.fxb{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:3px 12px;margin:0 0 8px}.fxb.ok{background:#D1FAE5;color:#047857}.fxb.lock{background:#E5E7EB;color:#4B5563}.sh path.d{stroke:#059669;stroke-width:4.6}.no.fok{background:#D1FAE5;color:#059669}.exh{margin:0 4px 12px;font-size:14px;line-height:1.7;background:#ECFDF5;color:#065F46;border-radius:12px;padding:8px 12px}.ph{display:block;padding:18px;text-align:center;font-size:13px;color:#6B6B7B}
   </style>
 </head>
 <body>
@@ -154,7 +168,7 @@
   <div class="pop" id="pop">
     <button class="x" id="px" aria-label="ปิด">✕</button>
     <div class="halo" id="pIcon"></div>
-    <p class="qname" id="pName"></p>
+    <p class="qname" id="pQ"></p>
     <div class="sc"><span id="pScore">0</span> <small>/ <span id="pFull"></span></small></div>
     <div class="stars" id="pStars"></div>
     <h2 id="pTitle"></h2>
@@ -171,6 +185,7 @@
     <button class="x" id="povX" aria-label="ปิด">✕</button>
     <h3 id="povT">กระดาษคำตอบของฉัน</h3>
     <p class="sub" id="povS"></p>
+    <div class="tabs hidden" id="exTabs"></div>
     <div class="chips" id="povC"></div>
     <div class="pwy" id="povW" style="display:none"></div>
     <div class="pfb" id="povF" style="display:none"></div>
@@ -471,6 +486,15 @@
     half: { t: 'มาได้ครึ่งทางแล้ว', m: 'ทำได้ดีระดับหนึ่งเลยนะ ทบทวนข้อที่พลาดอีกนิด ครั้งหน้าต้องดีขึ้นแน่นอน ครูเป็นกำลังใจให้', ok: 'สู้ต่อ!', stars: 1 },
     low: { t: 'ไม่เป็นไรนะ', m: 'ครั้งนี้ยังไม่ใช่ครั้งของเรา ลองเอาใหม่ สู้ ๆ ทำได้แน่นอน! ถ้าไม่เข้าใจตรงไหน มาถามครูได้เลย', ok: 'สู้ ๆ!', stars: 0 }
   };
+  /* สอบกลางภาค: ตั้งแต่ 12 คะแนนขึ้นไปถือว่าผ่าน ชมและให้กำลังใจต่อ */
+  var EXAM_PASS = 12;
+  var EXAM_TEXT = {
+    full: { t: 'เต็ม 20! สุดยอดไปเลย 🎉', m: 'ยินดีด้วยนะ เข้าใจเรื่องนี้จริง ๆ ครูภูมิใจมาก ครั้งหน้ามาทำให้ได้แบบนี้อีกนะ', ok: 'เย้! ขอบคุณครับ/ค่ะ', stars: 3 },
+    near: { t: 'สอบผ่านแบบสวย ๆ เลย! 🎉', m: 'คะแนนสูงมาก เก่งจริง ๆ ชื่นชมตัวเองได้เลยนะ ครั้งหน้าได้เพิ่มอีกแน่ ๆ 💜', ok: 'ชื่นชมตัวเองแล้ว!', stars: 3 },
+    pass: { t: 'สอบผ่านแล้ว เก่งมาก! 🎉', m: 'ยินดีด้วยนะ ความตั้งใจของเราได้ผลแล้ว ครูดีใจด้วยมาก ๆ ครั้งหน้าได้เพิ่มอีกแน่ ๆ', ok: 'ครั้งหน้าเอาอีก!', stars: 2 },
+    half: { t: 'ใกล้ผ่านแล้ว สู้อีกนิด', m: 'ทำได้หลายข้อแล้วนะ ลองดูข้อที่พลาดแล้วค่อย ๆ แก้ไปทีละข้อ ครั้งหน้าได้เพิ่มอีกแน่ ๆ ครูเป็นกำลังใจให้', ok: 'สู้ต่อ!', stars: 1 },
+    low: { t: 'ไม่เป็นไรนะ', m: 'ครั้งนี้ยังไม่ใช่ครั้งของเรา ลองดูข้อที่พลาดแล้วมาถามครูได้เลย ครั้งหน้าได้เพิ่มอีกแน่ ๆ สู้ ๆ!', ok: 'สู้ ๆ!', stars: 0 }
+  };
 
   var lastBtn = null;
   function confetti() {
@@ -488,7 +512,7 @@
     $('pPaper').classList.add('hidden');
     $('pop').className = 'pop t-flag';
     $('pIcon').innerHTML = FLAG_ICON;
-    $('pName').textContent = it.name;
+    $('pQ').textContent = it.name;
     $('pTitle').textContent = 'ยังแสดงคะแนนไม่ได้';
     $('pMsg').textContent = it.flagMsg || 'กรุณาติดต่ออาจารย์';
     $('pOk').textContent = 'รับทราบ';
@@ -501,9 +525,11 @@
     lastBtn = btn; curIt = it;
     $('pPaper').classList.toggle('hidden', !it.hasPaper);
     var full = Number(it.fullScore), tier = tierOf(Number(it.score), full), T = TEXT[tier];
-    $('pop').className = 'pop t-' + tier;
-    $('pIcon').innerHTML = ICON[tier];
-    $('pName').textContent = it.name;
+    if (it.key === 'midterm') { if (tier === 'half' && Number(it.score) >= EXAM_PASS) tier = 'pass'; T = EXAM_TEXT[tier]; }
+    var look = tier === 'pass' ? 'near' : tier;
+    $('pop').className = 'pop t-' + look;
+    $('pIcon').innerHTML = ICON[look];
+    $('pQ').textContent = it.name;
     $('pFull').textContent = full;
     $('pTitle').textContent = T.t; $('pMsg').textContent = T.m; $('pOk').textContent = T.ok;
     $('pStars').innerHTML = [0, 1, 2].map(() => '<i>' + STAR + '</i>').join('');
@@ -511,9 +537,9 @@
     // นับคะแนนขึ้น
     const end = Number(it.score), t0 = performance.now(), dur = 900;
     const step = now => { const p = Math.min(1, (now - t0) / dur), v = end * (1 - Math.pow(1 - p, 3));
-      $('pScore').textContent = (Math.round(v * 10) / 10).toString(); if (p < 1) requestAnimationFrame(step);
+      $('pScore').textContent = (Math.round(v * 100) / 100).toString(); if (p < 1) requestAnimationFrame(step);
       else { $('pStars').querySelectorAll('i').forEach((s, k) => { if (k < T.stars) setTimeout(() => s.classList.add('on'), k * 180); });
-        if (tier === 'full') confetti(); } };
+        if (tier === 'full' || (it.key === 'midterm' && Number(it.score) >= EXAM_PASS)) confetti(); } };
     requestAnimationFrame(step);
     $('pOk').focus();
   }
@@ -526,6 +552,8 @@
   function openPaper() {
     var it = curIt; if (!it) return;
     closePop();
+    exSeq++; EX = null; $('exTabs').classList.add('hidden'); $('pov').firstElementChild.classList.toggle('ex', it.key === 'midterm');
+    if (it.key === 'midterm') return openExam(it);
     $('povT').textContent = 'กระดาษคำตอบ: ' + it.name;
     $('povS').textContent = 'กำลังโหลด…'; $('povC').innerHTML = '';
     $('povP').innerHTML = '<div class="ppg"><div class="ld">กำลังโหลดรูป…</div></div>';
@@ -546,7 +574,75 @@
       document.querySelectorAll('#povP .ppg').forEach(function (e) { e.onclick = function () { e.classList.toggle('zoom'); }; });
     }, function () { $('povS').textContent = 'โหลดไม่สำเร็จ ลองใหม่อีกครั้ง'; $('povP').innerHTML = ''; });
   }
-  function closePaper() { $('pov').classList.remove('show'); document.body.style.overflow = ''; }
+
+  /* ---- ผลสอบกลางภาคของฉัน: ปรนัยเห็นเฉพาะข้อที่ผิด อัตนัยเห็นลายมือและจุดที่พลาด (เซิร์ฟเวอร์ไม่ส่งเฉลย) ---- */
+  var EX = null, exTab = 'mc', exSeq = 0;
+  function openExam(it) {
+    var my = exSeq;
+    $('povT').textContent = it.name; $('povS').textContent = 'กำลังโหลด…';
+    ['povC', 'povW', 'povF', 'povP', 'exTabs'].forEach(function (k) { $(k).innerHTML = ''; });
+    $('povW').style.display = 'none'; $('povF').style.display = 'none';
+    $('pov').classList.add('show'); document.body.style.overflow = 'hidden'; $('pov').scrollTop = 0; $('povX').focus();
+    call('getMyExam', [token], function (res) {
+      if (my !== exSeq) return;
+      if (!res || !res.success) { $('povS').textContent = (res && res.message) || 'โหลดไม่สำเร็จ'; if (res && res.expired) { closePaper(); doLogout(); } return; }
+      EX = res; EX.score = it.score; EX.img = null; EX.err = ''; exTab = 'mc';
+      $('povS').textContent = 'ได้ ' + it.score + ' จาก ' + it.fullScore + ' คะแนน';
+      $('exTabs').classList.remove('hidden');
+      drawExam();
+    }, function () { if (my === exSeq) $('povS').textContent = 'โหลดไม่สำเร็จ ลองใหม่อีกครั้ง'; });
+  }
+  function loadEssay() {
+    var my = exSeq; EX.err = ''; EX.loading = true;
+    call('getMyExamEssay', [token], function (res) {
+      if (my !== exSeq || !EX) return; EX.loading = false;
+      if (res && res.success) EX.img = res.images; else EX.err = (res && res.message) || 'โหลดภาพไม่สำเร็จ';
+      if (exTab === 'es') drawExam();
+    }, function () { if (my !== exSeq || !EX) return; EX.loading = false; EX.err = 'โหลดภาพไม่สำเร็จ'; if (exTab === 'es') drawExam(); });
+  }
+  function drawExam() {
+    var m = EX.mc, e = EX.es;
+    $('exTabs').innerHTML = [['mc', 'ปรนัย', m.got / 2, m.full / 2], ['es', 'อัตนัย', e.got, e.full]].map(function (t) {
+      return '<button class="tab' + (exTab === t[0] ? ' active' : '') + '" aria-pressed="' + (exTab === t[0]) + '" data-tab="' + t[0] + '">' + t[1] + ' ' + t[2] + '/' + t[3] + '</button>'; }).join('');
+    if (exTab === 'es' && !EX.img && !EX.loading && !EX.err && (EX.extra.length || e.items.some(function (q) { return q.im.length; }))) loadEssay();
+    $('povP').innerHTML = (typeof EX.score === 'number' && EX.score > EX.base ? '<p class="exh">ตอนสอบได้ ' + EX.base + ' คะแนน แก้แล้วเพิ่มเป็น ' + EX.score + ' คะแนน</p>' : '') + (exTab === 'mc' ? drawMc(m) : drawEs(e));
+  }
+  function fixTag(f) { return f === 'ok' ? '<span class="fxb ok">✓ แก้ถูกแล้ว</span>' : f === 'lock' ? '<span class="fxb lock">ข้อนี้ตอบซ้ำไม่ได้แล้ว</span>' : ''; }
+  function drawMc(m) {
+    var Y = function (n) { return 100 + (n - 1) % 15 * 35.29; }, X = function (n) { return (n > 15 ? 216 : 0) + 18; }, last = '';
+    return '<p class="exl">' + (m.items.length ? 'ผิด ' + m.items.length + ' จาก ' + m.full + ' ข้อ' + (EX.image ? ' แตะข้อที่กากบาทแดงเพื่อดูแนวคำตอบ' : '') : 'ถูกครบทั้ง ' + m.full + ' ข้อ เก่งมาก') + '</p>' +
+      (EX.image ? (EX.sim ? '<p class="exl">รูปนี้เป็นกระดาษจำลอง ฝนตามกากบาทในตัวข้อสอบของฉัน</p>' : '') +
+      '<div class="sh"><img src="' + EX.image + '" width="864" height="1222" alt="กระดาษคำตอบปรนัยของฉัน"><svg viewBox="0 0 432 611" aria-hidden="true">' +
+      m.items.map(function (q) { var x = X(q.n), y = Y(q.n); return q.fix === 'ok' ? '<path class="d" d="M' + (x - 13) + ' ' + (y + 2) + 'l9 11l17 -26"/>' : '<path d="M' + (x - 13) + ' ' + (y - 13) + 'l26 26M' + (x + 13) + ' ' + (y - 13) + 'l-26 26"/>'; }).join('') + '</svg>' +
+      m.items.map(function (q) { return '<button data-go="' + q.n + '" aria-label="ดูข้อ ' + q.n + '" style="left:' + (q.n > 15 ? 50 : 0) + '%;top:' + (Y(q.n) - 17.6) / 6.11 + '%"></button>'; }).join('') + '</div>' : '<p class="exl">โหลดรูปกระดาษไม่สำเร็จ ปิดแล้วเปิดใหม่อีกครั้ง หรือดูรายข้อด้านล่างได้เลย</p>') +
+      m.items.map(function (q) { var h = q.g !== last ? '<h4 class="exg">' + esc(q.g) + '</h4>' : ''; last = q.g;
+        return h + '<div class="exq" id="q' + q.n + '"><h5><span class="no' + (q.fix === 'ok' ? ' fok' : '') + '">' + q.n + '</span>' + esc(q.t) + '</h5>' + fixTag(q.fix) + '<p class="qt">' + esc(q.q) + '</p><ol>' +
+          q.c.map(function (c, i) { return '<li' + (i + 1 === q.me ? ' class="me"' : '') + '><i>' + (i + 1) + '</i><span>' + esc(c) + '</span>' + (i + 1 === q.me ? '<em>ที่ตอบ</em>' : '') + '</li>'; }).join('') +
+          '</ol>' + (q.m ? '<div class="miss"><b>น่าจะพลาดตรงนี้</b>' + esc(q.m) + '</div>' : '') + (q.h ? '<div class="hintb"><b>แนวคำตอบ</b>' + esc(q.h) + '</div>' : '') + '<button class="up" data-up="1">กลับไปที่กระดาษคำตอบ</button></div>'; }).join('');
+  }
+  function handImg(k, label) {
+    if (EX.img && EX.img[k]) return '<button class="ans" data-zoom="1" aria-label="ขยาย' + label + '"><img src="' + EX.img[k] + '" alt="' + label + '"></button>';
+    return EX.err ? '<button class="ans" data-again="1"><span class="ph">' + esc(EX.err) + ' แตะเพื่อลองอีกครั้ง</span></button>' : '<div class="ans"><span class="ph">กำลังโหลดลายมือ…</span></div>';
+  }
+  function drawEs(e) {
+    return (EX.extra.length ? '<details class="full"><summary>ดูกระดาษอัตนัยทั้งหน้า</summary>' + EX.extra.map(function (k) { return handImg(k, 'กระดาษอัตนัยทั้งหน้า'); }).join('') + '</details>' : '') +
+      e.items.map(function (q) {
+        var bad = q.p.length, same = bad === 2 && q.p[0].m === q.p[1].m, done = bad && q.p.every(function (p) { return p.fix === 'ok'; });
+        var miss = function (p) { return p.m ? '<div class="miss"><b>พลาดตรงนี้</b>' + esc(p.m) + '</div>' : ''; };
+        return '<div class="exq"><h5><span class="no' + (!bad || done ? ' okk' : '') + '">' + q.n + '</span>' + esc(q.t) + '<span class="sc5">' + q.s + '/1</span></h5>' +
+          (bad ? '<p class="eq">' + esc(q.q) + '</p><p class="capt">' + (q.im.length ? 'คำตอบที่ฉันเขียน แตะเพื่อขยาย' : 'ไม่ได้เขียนคำตอบข้อนี้') + '</p>' : '') +
+          q.im.map(function (k) { return handImg(k, 'คำตอบข้อ ' + q.n + (k === '5a' ? '(ก)' : k === '5b' ? '(ข)' : '')); }).join('') +
+          (bad ? (same ? miss(q.p[0]) : '') + q.p.map(function (p) { return '<p class="qt">' + esc(p.t) + ' <span class="pt">ได้ ' + p.s + ' จาก 0.5</span></p>' + fixTag(p.fix) + (same ? '' : miss(p)) + '<div class="hintb"><b>คำตอบควรมี</b>' + esc(p.h) + '</div>'; }).join('') : '<p class="capt">ได้คะแนนเต็ม เก่งมาก</p>') + '</div>'; }).join('');
+  }
+  $('pov').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !EX) return; var d = b.dataset;
+    if (d.tab) { exTab = d.tab; drawExam(); $('pov').scrollTop = 0; }
+    else if (d.go) $('q' + d.go).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    else if (d.up) $('pov').scrollTo({ top: 0, behavior: 'smooth' });
+    else if (d.again) { loadEssay(); drawExam(); }
+    else if (d.zoom) b.classList.toggle('big');
+  });
+  function closePaper() { exSeq++; $('pov').classList.remove('show'); document.body.style.overflow = ''; }
   $('pPaper').addEventListener('click', openPaper);
   $('povX').addEventListener('click', closePaper);
   $('pov').addEventListener('click', function (e) { if (e.target === $('pov')) closePaper(); });
